@@ -1,6 +1,8 @@
 /* One lamp lights the whole page. It is the text caret: it writes each heading, then goes to work as the
    slider handle, the end of a rewrite, the light on the metal, and at last opens into the daylight page.
-   One loop drives everything; scenes off screen cost nothing; scrolling is never taken over. */
+   What the visitor writes in the first field travels with it. Headings come half written, and Tab, a scroll or a
+   moment's wait finishes them. One loop drives everything; scenes off screen cost nothing; the page scrolls by itself
+   only when Tab asks it to. */
 (function () {
   "use strict";
   const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)], S = window.MRSample;
@@ -9,13 +11,37 @@
   const io = x => (x = clamp(x), x < .5 ? 8 * x ** 4 : 1 - (-2 * x + 2) ** 4 / 2), sm = x => (x = clamp(x), x * x * (3 - 2 * x));
   const mouse = { x: innerWidth * .35, y: innerHeight * .5, seen: false };
   addEventListener("pointermove", e => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.seen = e.pointerType !== "touch"; }, { passive: true });
-  let vw = innerWidth, vh = innerHeight; const nav = $(".nav");
+  let vw = innerWidth, vh = innerHeight, sig = "", sig2 = "", running = false, armed = false; const nav = $(".nav");
+
+  /* ---------- The hour: the lamp has the colour of the light outside ---------- */
+  const LIGHTS = [["dawn", [1, .9, .84], "255 234 218", "#fff8f2", "#f2dccb"], ["day", [.95, .985, 1], "244 249 255", "#fff", "#e3e9f0"], ["gold", [1, .85, .6], "255 222 164", "#fff3dc", "#f2d09a"], ["night", [1, .94, .84], "255 243 220", "#fffaf0", "#eee2cb"]];
+  const asked = /[?&]hour=(\d+)/.exec(location.search), hourNow = () => asked ? +asked[1] % 24 : new Date().getHours(), lightAt = h => h < 5 ? 3 : h < 9 ? 0 : h < 17 ? 1 : h < 20 ? 2 : 3;
+  let tint = [1, .985, .955], lightNo = -1;
+  const setLight = i => { const first = lightNo < 0; lightNo = i; const [, q, rgb, a, b] = LIGHTS[i], s = document.documentElement.style; tint = q; s.setProperty("--lit", rgb); s.setProperty("--bar1", a); s.setProperty("--bar2", b); sig = sig2 = ""; if (!first && !still) glow(); };
+  const clock = $("#clock"), tick = () => { const d = new Date(), t = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); clock.innerHTML = "<b></b> "; clock.firstChild.textContent = d.toLocaleDateString("en", { weekday: "short" }); clock.append(t);
+    $("#hour").textContent = `It’s ${t} where you are, so the lamp ${["has just been lit", "is as white as the day", "has turned to gold", "glows warm"][lightAt(hourNow())]}.`; };
+  clock.onclick = () => setLight((lightNo + 1) % 4);   // the menu bar clock also turns the light
+
+  /* ---------- What the visitor wrote. It lives in these variables and nowhere else ---------- */
+  const wordsIn = t => t.split(/\s+/).filter(Boolean), STOCK = "Thanks for getting back to me so quickly.", mine = { text: "", typed: 0, bank: 0, taken: 0, on: false };
+  const own = () => mine.on && wordsIn(mine.text).length > 1, phrase = () => {
+    if (!own()) return STOCK;
+    let w = []; for (const s of mine.text.replace(/\s+/g, " ").match(/[^.!?]+[.!?]*/g) || []) { w.push(...wordsIn(s)); if (w.length > 3) break; }
+    const cut = w.length > 12, t = w.slice(0, 12).map(q => q.slice(0, 18)).join(" ").replace(cut ? /[,;:.!?]*$/ : /[,;:]*$/, ""); return cut ? t + "…" : /[.!?…]$/.test(t) ? t : t + (/^(can|could|would|will|shall|should|may|do|does|did|are|is|was|were|have|has|what|when|where|who|why|how|which)\b/i.test(t) ? "?" : ".");
+  };
 
   /* ---------- Words as capsules ---------- */
   const words = (el, text, open) => {
     el.replaceChildren(...text.split(" ").flatMap(q => { const s = document.createElement("span"), b = document.createElement("b"); s.className = "pw" + (open ? "" : " pill"); b.textContent = q; s.append(b); return [s, " "]; }));
     return $$(".pw", el);
   };
+  // Words close into capsules and open again as other words; from `split` on they are only suggested.
+  const recast = (el, text, split, between) => {
+    const id = el.turn = (el.turn || 0) + 1, grey = l => l.forEach((w, i) => w.classList.toggle("gh", i >= split)); if (still) { between && between(); return grey(words(el, text, true)); }
+    const ws = $$(".pw", el); ws.forEach((w, i) => { w.style.setProperty("--dl", (ws.length - 1 - i) * 18 + "ms"); w.style.setProperty("--p", "var(--g2)"); w.classList.add("pill"); }); el.cast = -performance.now();
+    setTimeout(() => { if (id !== el.turn) return; between && between(); const n = words(el, text, false); grey(n); n.forEach((w, i) => { w.style.setProperty("--p", i < split ? "var(--g1)" : "var(--g3)"); w.style.setProperty("--dl", 60 + i * 46 + "ms"); }); el.cast = performance.now(); el.offsetWidth; requestAnimationFrame(() => n.forEach(w => w.classList.remove("pill"))); }, 420 + ws.length * 14);
+  };
+  const castPen = el => { const ws = $$(".pw:not(.gh)", el), t = performance.now() - Math.abs(el.cast || 0), i = !el.cast ? ws.length - 1 : el.cast < 0 ? Math.max(0, ws.length - 1 - Math.floor(t / 18)) : Math.min(ws.length - 1, Math.floor(t / 46)); return tail(ws[i], { quick: !!el.cast && t < 1800 }); };
   const ramp = ["--g0", "--g1", "--g2", "--g3"], shade = (w, k) => w.style.setProperty("--p", `var(${ramp[Math.floor(k / 2) + 1] || "--g4"})`);
 
   /* ---------- Headings the lamp writes ---------- */
@@ -24,7 +50,7 @@
       if (n.nodeType !== 3) return;
       n.replaceWith(...n.textContent.trim().split(/\s+/).flatMap(q => { const b = document.createElement("b"); b.textContent = q; return [b, " "]; }));
     });
-    return { el, ws: $$("b", el).map(b => ({ el: b })), lines: [], at: 0, done: still, day: !!el.closest(".day") };
+    return { el, ws: $$("b", el).map(b => ({ el: b })), lines: [], at: 0, done: still, day: !!el.closest(".day"), keep: +el.dataset.cut || 1e3 };
   });
   const measure = h => {
     h.lines = []; h.fs = parseFloat(getComputedStyle(h.el).fontSize);
@@ -36,8 +62,11 @@
       w.line = h.lines.length - 1;
     });
     h.len = h.lines.reduce((a, l) => a + l.x1 - l.x0, 0) || 1;
+    h.ws.forEach(w => { w.end = h.lines.slice(0, w.line).reduce((a, l) => a + l.x1 - l.x0, 0) + w.x + w.w - h.lines[w.line].x0; });
   };
-  const finish = h => { if (!h.done) { tip.classList.remove("up"); h.done = true; h.at = 1; h.ws.forEach(w => { w.el.classList.remove("part"); w.el.classList.add("on"); }); } };
+  const textOf = l => l.map(w => w.el.textContent).join(" ");
+  const finish = h => { if (!h.done) { if (h.at) count(textOf(h.ws.slice(h.keep))); tip.classList.remove("up"); h.done = true; h.at = 1; h.ws.forEach(w => { w.el.classList.remove("part"); w.el.classList.add("on"); }); } };
+  const keep = (h, n) => { const from = h.keep; tip.textContent = n > 1 ? "`" : "Tab"; tap(n > 1 ? "all" : "tab"); h.keep = Math.min(h.ws.length, from + n); count(textOf(h.ws.slice(from, h.keep))); };
   // Where the lamp is after writing the fraction h.at of the heading, in viewport coordinates.
   const pen = h => {
     let d = h.at * h.len, i = 0; while (i < h.lines.length - 1 && d > h.lines[i].x1 - h.lines[i].x0) { d -= h.lines[i].x1 - h.lines[i].x0; i++; }
@@ -45,19 +74,26 @@
   };
   const write = (h, dt, near) => {
     if (!h.done && near) {
-      h.at = Math.min(1, h.at + dt * 1150 / h.len / clamp(1150 / h.len, .55, 1) * (h.fast || 1)); const p = pen(h);
+      const goal = h.keep < h.ws.length ? h.ws[h.keep - 1].end / h.len : 1; h.at = Math.min(goal, h.at + dt * 1150 / h.len / clamp(1150 / h.len, .55, 1)); const p = pen(h);
       h.ws.forEach(w => { if (w.line < p.line || (w.line === p.line && w.x + w.w * .4 < p.lx)) w.el.classList.add("on"); });
       if (h.at === 1) finish(h);
+      else if (h.at === goal) { // the rest is suggested: it waits for Tab, and for people who only read it does not wait long
+        if (!h.wait) { h.wait = 0; h.el.classList.add("sug"); tip.textContent = "Tab"; }
+        const end = p.line === h.lines.length - 1; tip.style.top = (p.line && end ? h.fs * .5 + 10 : -h.fs * .45 - 46) + "px"; tip.classList.toggle("up", vw > 700 && (!p.line || end));   // never over another line
+        h.wait += dt; if (!armed && h.wait > 1.15) { keep(h, h.once ? 99 : 1); h.once = true; h.wait = .75; }
+      }
     }
     return pen(h);
   };
-  // The menu bar counts the words accepted on this page, as the app's own icon can.
-  const tally = $("#tally"), mini = $(".mini"); let shown = 0;
-  const count = n => {
-    if (still) return tally.textContent = shown += n;
-    for (let i = 1; i <= n; i++) setTimeout(() => { tally.textContent = ++shown; tally.animate([{ transform: "translateY(.7em)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 260, easing: "cubic-bezier(.16,1,.3,1)" }); }, (i - 1) * Math.min(90, 420 / n));
-    mini.animate([{ filter: "brightness(1)" }, { filter: "brightness(1.5) drop-shadow(0 0 7px #fff)", offset: .25 }, { filter: "brightness(1)" }], { duration: 800, easing: "cubic-bezier(.16,1,.3,1)" });
+  // The menu bar counts the words finished on this page, as the app's own icon can. The last scene adds them up.
+  const tallies = $$(".tally"), minis = $$(".mini"), sum = { words: 0, letters: 0, shown: 0, run: 0 }, show = v => tallies.forEach(t => { t.textContent = v; });
+  const count = text => {
+    const n = wordsIn(text).length, run = sum.run; if (!n) return; sum.words += n; sum.letters += text.length;
+    if (still) return show(sum.shown = sum.words);
+    for (let i = 1; i <= n; i++) setTimeout(() => { if (run !== sum.run) return; show(++sum.shown); tallies.forEach(t => t.animate([{ transform: "translateY(.7em)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 260, easing: "cubic-bezier(.16,1,.3,1)" })); }, (i - 1) * Math.min(90, 420 / n));
+    minis.forEach(m => m.animate([{ filter: "brightness(1)" }, { filter: "brightness(1.5) drop-shadow(0 0 7px #fff)", offset: .25 }, { filter: "brightness(1)" }], { duration: 800, easing: "cubic-bezier(.16,1,.3,1)" }));
   };
+  const recount = () => { sum.run++; sum.words = sum.letters = sum.shown = 0; show(0); };
   // The first heading is written the way the app works: a few letters typed, the rest suggested, then Tab, Tab and all of it.
   const tip = $("#tip"), typed = { t: 0, i: 0, w: 0, n: 0, steps: null };
   const tap = k => [tip, $(`[data-key=${k}]`)].forEach(e => { e.classList.add("down"); setTimeout(() => e.classList.remove("down"), 150); });
@@ -68,7 +104,7 @@
       const [, w, n, key] = y.steps[y.i++]; if (w === "end") { finish(h); break; } if (w === "key") { tip.textContent = n; continue; } if (w === "tap") { tap(n); continue; }
       if (w === "sug") { h.el.classList.add("sug"); if (vw > 700 && h.lines.length < 3) { tip.style.top = -h.fs * .45 - 46 + "px"; tip.classList.add("up"); } continue; }
       y.w = w; y.n = n; W.forEach((q, i) => { const all = i < w || (i === w && n >= q.el.textContent.length); q.el.classList.toggle("on", all); q.el.classList.toggle("part", i === w && !all); });
-      if (key) { tap("tab"); count(1); } else if (w > 2) { tip.classList.remove("up"); count(W.length - 4); }
+      if (key) { tap("tab"); count(W[w].el.textContent); } else if (w > 2) { tip.classList.remove("up"); count(textOf(W.slice(4))); }
     }
     const q = W[y.w], r = h.el.getBoundingClientRect(), len = q.el.textContent.length; let dx = 0;
     if (y.n >= len) dx = q.w; else if (y.n) { const g = document.createRange(); g.setStart(q.el.firstChild, 0); g.setEnd(q.el.firstChild, y.n); dx = g.getBoundingClientRect().right - q.el.getBoundingClientRect().left; q.el.style.setProperty("--k", dx.toFixed(1) + "px"); }
@@ -83,7 +119,7 @@
     const gl = !/[?&]nogl/.test(location.search) && cv.getContext("webgl2", { alpha: true, antialias: false, powerPreference: "high-performance" });
     if (!gl) return cv.classList.add("nogl");
     const pr = gl.createProgram(), par = gl.getExtension("KHR_parallel_shader_compile"), loc = {}, u = n => n in loc ? loc[n] : loc[n] = gl.getUniformLocation(pr, n);
-    const sh = [[gl.VERTEX_SHADER, "#version 300 es\nvoid main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0,1);}"], [gl.FRAGMENT_SHADER, "#version 300 es\nprecision highp float;out vec4 o;uniform vec2 R;uniform float T;\n" + NOISE + frag]].map(([t, c]) => { const s = gl.createShader(t); gl.shaderSource(s, c); gl.compileShader(s); gl.attachShader(pr, s); return s; });
+    const sh = [[gl.VERTEX_SHADER, "#version 300 es\nvoid main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0,1);}"], [gl.FRAGMENT_SHADER, "#version 300 es\nprecision highp float;out vec4 o;uniform vec2 R;uniform float T;uniform vec3 Q;\n" + NOISE + frag]].map(([t, c]) => { const s = gl.createShader(t); gl.shaderSource(s, c); gl.compileShader(s); gl.attachShader(pr, s); return s; });
     gl.linkProgram(pr);
     const s = { cv, seen: false, ready: false, q: 1, slow: 0, n: 0, live: false,
       draw(t, dt) {
@@ -97,7 +133,7 @@
         const cw = cv.clientWidth, ch = cv.clientHeight, d = Math.min(Math.max(devicePixelRatio || 1, 1.5), 2, Math.sqrt(budget / (cw * ch || 1))) * s.q, w = Math.round(cw * d), h = Math.round(ch * d), sized = cv.width !== w || cv.height !== h;
         if (each(gl, u, t, dt) === false && !sized && s.live) return;                 // nothing moved
         if (sized) { cv.width = w; cv.height = h; }
-        gl.viewport(0, 0, w, h); gl.uniform2f(u("R"), w, h); gl.uniform1f(u("T"), t); gl.drawArrays(gl.TRIANGLES, 0, 3);
+        gl.viewport(0, 0, w, h); gl.uniform2f(u("R"), w, h); gl.uniform1f(u("T"), t); gl.uniform3f(u("Q"), ...tint); gl.drawArrays(gl.TRIANGLES, 0, 3);
         if (!s.live) { s.live = true; cv.classList.add("live"); }
       } };
     cv.addEventListener("webglcontextlost", () => { s.dead = true; cv.classList.add("nogl"); });
@@ -142,7 +178,7 @@ vec3 mark(vec2 fc){
  c+=I*(.030/(ds*ds*5.+.10)*.16+.09*exp(-ds*1.9));return c*smoothstep(1.,.62,q0.y)*smoothstep(-1.,-.55,q0.y)*smoothstep(R.x/R.y,R.x/R.y*.6,abs(q0.x));}
 void main(){
  if(M>.5){vec3 c=(mark(gl_FragCoord.xy+vec2(-.35,-.15))+mark(gl_FragCoord.xy+vec2(.15,-.35))+mark(gl_FragCoord.xy+vec2(-.15,.35))+mark(gl_FragCoord.xy+vec2(.35,.15)))*.25;
-  c*=vec3(1.,.985,.955);c=1.-exp(-c*1.5);o=vec4(vec3(10.,10.,11.)/255.+max(c+(hash(gl_FragCoord.xy)-.5)/140.*step(.002,c.r),0.),1.);return;}
+  c*=Q;c=1.-exp(-c*1.5);o=vec4(vec3(10.,10.,11.)/255.+max(c+(hash(gl_FragCoord.xy)-.5)/140.*step(.002,c.r),0.),1.);return;}
  vec2 q=(gl_FragCoord.xy*2.-R)/R.y;vec3 ro=vec3(K.x*.3,1.72+K.y*.12,3.9);float fit=max(1.,.8*R.y/R.x);q.y-=.13;
  vec3 rd=normalize(vec3(q*fit,-2.05)),L=vec3(X,.46,.27);float t,hit=0.,tf=rd.y<-.001?-ro.y/rd.y:60.;vec2 g=vec2(0);
  t=rd.y<-.001?max(0.,(.45-ro.y)/rd.y):60.;
@@ -157,7 +193,7 @@ void main(){
   c*=exp(-max(0.,-p.z)*.16)*smoothstep(16.,9.,t);}
  vec3 A=vec3(X,.03,L.z),w0=ro-A;float dv=rd.y,sc=clamp((w0.y-dv*dot(rd,w0))/max(1.-dv*dv,.001),.05,.78);vec3 cp=A+vec3(0,sc,0);float ds=length(ro+rd*dot(cp-ro,rd)-cp);
  c+=I*(1.+.7*exp(-P*1.2)*step(.01,P))*(.030/(ds*ds*5.+.10)*.16+.10*exp(-ds*2.2));      // bloom; the lamp itself is drawn by the page
- c=c*vec3(1.,.985,.955);c=1.-exp(-c*1.55);c+=(hash(gl_FragCoord.xy)-.5)/160.;
+ c=c*Q;c=1.-exp(-c*1.55);c+=(hash(gl_FragCoord.xy)-.5)/160.;
  o=vec4(vec3(10.,10.,11.)/255.+max(c,vec3(0)),1.);}`;
   // The same camera, so the page can place the real lamp inside the scene.
   const inScene = (cv, M, k, x) => {
@@ -170,7 +206,6 @@ void main(){
   if (still) hero.at = hero.to = hero.wr = .6;
   const mac = $("#mac"), lim = () => Math.min(2.9, mac.offsetWidth / plain.clientHeight * 1.12);
   const accept = n => { hero.to += .62 * Math.min(n, 4); hero.P = .05; if (hero.to > lim()) { hero.rowTo++; hero.to = -lim() + .5; hero.wr = -9; } };
-  let sig = "";
   shader(plain, LIGHT, (gl, u, t, dt) => {
     const b = plain.getBoundingClientRect(), h = hero, mx = (mouse.x / vw - .5) * 2, my = (mouse.y - b.top) / b.height, live = mouse.seen && my > -.2 && my < 1.3;
     if (!still) { h.cam[0] += (mx - h.cam[0]) * .05; h.cam[1] += (clamp(.5 - my, -1, 1) - h.cam[1]) * .05; if (live) { if (h.pt[0] > 50) h.pt = [mx * 3, (my - .62) * 9]; h.pt[0] += (mx * 3 - h.pt[0]) * .09; h.pt[1] += ((my - .62) * 9 - h.pt[1]) * .09; } }
@@ -183,7 +218,7 @@ void main(){
     if (h.P) { h.P += dt * 3.4; if (h.P > 9) h.P = 0; } h.I += ((h.on ? 1 : 0) - h.I) * (1 - Math.exp(-dt * (h.on ? 7 : 4.5))); if (h.I < .002) h.I = 0;
   };
 
-  const moon = $("#moon"), end = { x: -1.62, I: still ? 1 : 0, cam: [0, 0], on: false }; let sig2 = "";
+  const moon = $("#moon"), end = { x: -1.62, I: still ? 1 : 0, cam: [0, 0], on: false };
   shader(moon, LIGHT, (gl, u, t, dt) => {
     const now = [end.x, end.I, ...end.cam].map(v => v.toFixed(3)).join(); if (now === sig2) return false; sig2 = now;
     gl.uniform1f(u("X"), end.x); gl.uniform1f(u("W"), 9); gl.uniform1f(u("C"), 0); gl.uniform1f(u("P"), 0); gl.uniform1f(u("M"), 1); gl.uniform1f(u("I"), end.I); gl.uniform2f(u("U"), 99, 0); gl.uniform2f(u("K"), ...end.cam);
@@ -198,7 +233,7 @@ float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*vn(p);p=mat2(1.6,1.2
 float dust(vec2 p,float z,float k){p/=z;vec2 i=floor(p),f=fract(p)-.5;float h=hash(i+k);vec2 c=.34*vec2(sin(T*(.10+.12*h)+h*40.),cos(T*(.08+.1*h)+h*70.));return step(.62,h)*smoothstep(.045,.0,length(f-c)*(.6+h))*(.55+.45*sin(T*(.5+h)+h*90.));}
 void main(){vec2 p=gl_FragCoord.xy/R*V;p.y=V.y-p.y;vec2 d=p-L;float r=length(d*vec2(.8,1.))/(560.*clamp(V.x/1300.,.6,1.4));
  vec2 q=(p+vec2(0,Y*.35))/520.;vec2 w=vec2(fbm(q*1.4+T*.022),fbm(q*1.4+7.-T*.018));float n=smoothstep(.22,.78,fbm(q*1.2+w*1.3+vec2(T*.012,0)));
- float g=.115*exp(-r*r*1.9)+.075*exp(-r*1.2);vec3 c=mix(vec3(.55,.68,.96),vec3(1.,.975,.925),clamp(g*8.,0.,1.))*(g*(.06+1.1*n)*I+.022*n*(.35+.65*I));
+ float g=.115*exp(-r*r*1.9)+.075*exp(-r*1.2);vec3 c=mix(vec3(.55,.68,.96),Q,clamp(g*8.,0.,1.))*(g*(.06+1.1*n)*I+.022*n*(.35+.65*I));
  float s=dust(p+vec2(0,Y*.55)+w*60.,96.,1.)+.7*dust(p+vec2(0,Y*.8)-w*40.,61.,5.);c+=vec3(1.,.97,.9)*s*(.07+3.2*g)*I;
  o=vec4(vec3(10.,10.,11.)/255.+c+(hash(gl_FragCoord.xy+fract(T))-.5)/255.,1.);}`, (gl, u, t) => {
     if (air.I < .004 && air.day || ++air.n % 2 && !still) return false;
@@ -225,10 +260,10 @@ void main(){vec2 q=(gl_FragCoord.xy*2.-R)/R.y;float near=9.;for(int i=0;i<${N};i
  vec3 p=ro+rd*t;vec2 e=vec2(.004,0);vec3 n=normalize(vec3(map(p+e.xyy)-map(p-e.xyy),map(p+e.yxy)-map(p-e.yxy),map(p+e.yyx)-map(p-e.yyx)));
  if(best>.0014)n=normalize(vec3(n.xy,.03));vec3 r=reflect(rd,n);float f=pow(1.-max(dot(n,-rd),0.),4.);
  vec3 c=vec3(env(r+vec3(0,.012,0)),env(r),env(r-vec3(0,.014,0)))*mix(.86,1.25,f)+.03*(.5+.5*n.y);
- c*=.62+.38*smoothstep(-.15,.18,map(p+vec3(0,-.24,.06)*15.64/F)*F/15.64);c*=vec3(1.,.985,.955);c=c/(1.+c*.24)+(hash(gl_FragCoord.xy)-.5)/200.;
+ c*=.62+.38*smoothstep(-.15,.18,map(p+vec3(0,-.24,.06)*15.64/F)*F/15.64);c*=Q;c=c/(1.+c*.24)+(hash(gl_FragCoord.xy)-.5)/200.;
  a*=smoothstep(1.,.78,abs(q.y));o=vec4(max(c,0.)*a,a);}`;
   const metal = $("#metal"), wall = $("#wall"), edge = $("#edge"), ledger = $("#ledger"), box = { x: 0, y: 0, w: 0, h: 0, r: 0, p: 0, hs: .6 };
-  const drops = Array.from({ length: N }, (_, i) => ({ x: Math.cos(i * 2.4) * .9 * Math.sqrt((i + .5) / N) * 1.4, y: Math.sin(i * 2.4) * .8 * Math.sqrt((i + .5) / N), vx: 0, vy: 0, f: .15 + .034 * (i * 7 % 5), r: .1 }));
+  const pinned = { k: 0, hit: 0 }, drops = Array.from({ length: N }, (_, i) => ({ x: Math.cos(i * 2.4) * .9 * Math.sqrt((i + .5) / N) * 1.4, y: Math.sin(i * 2.4) * .8 * Math.sqrt((i + .5) / N), vx: 0, vy: 0, f: .15 + .034 * (i * 7 % 5), r: .1 }));
   const wallStep = () => {
     const r = edge.getBoundingClientRect(), h = $(".stick", edge).offsetHeight, p = still ? 1 : clamp(-r.top / (r.height - h)), u = still ? 1 : io((p - .05) / .5), slim = vw <= 900, inner = ledger.clientWidth;
     const W = slim ? Math.min(vw - 52, (vw - 12) / 1.1) : Math.min(inner * .5, h * .98, 900), D = W * (slim ? .76 : .645), bx = slim ? (vw - W) / 2 : (vw + inner) / 2 - W * 1.03, by = slim ? h * .8 - D : (h - D) / 2, o = Math.max(vw, h) * .06, k = sm((u - .62) / .36);
@@ -236,10 +271,10 @@ void main(){vec2 q=(gl_FragCoord.xy*2.-R)/R.y;float near=9.;for(int i=0;i<${N};i
     wall.style.cssText = `transform:translate(${box.x}px,${box.y}px);width:${box.w}px;height:${box.h}px;border-radius:${box.r}px;opacity:${sm(p / .22)};--bz:${box.b.toFixed(1)}px;--k:${k.toFixed(3)};` + `--mx:${(lamp.vx0 - box.x).toFixed(0)}px;--my:${(lamp.vy0 - box.top - box.y).toFixed(0)}px`;
   };
   shader(metal, METAL, (gl, u, t, dt) => {
-    const H2 = box.H / 2, cx = (box.x + box.w / 2 - vw / 2) / H2, cy = -(box.y + box.h / 2 - H2) / H2, hx = (box.w / 2 - box.b) / H2, hy = (box.h / 2 - box.b) / H2, co = Math.max(0, box.r - box.b) / H2, n = 2, my = mouse.y - box.top, near = mouse.seen && my > 0 && my < box.H, tight = sm((box.p - .1) / .4);
+    const H2 = box.H / 2, cx = (box.x + box.w / 2 - vw / 2) / H2, room = box.h * .3 * pinned.k, cy = -(box.y + (box.h - room) / 2 - H2) / H2, hx = (box.w / 2 - box.b) / H2, hy = ((box.h - room) / 2 - box.b) / H2, co = Math.max(0, box.r - box.b) / H2, n = 2, my = mouse.y - box.top, near = mouse.seen && my > 0 && my < box.H, tight = sm((box.p - .1) / .4);
     const wide = vw > 900, cf = wide ? (box.fx - vw / 2) / H2 : 0, gx = near ? (wide ? clamp((mouse.x - vw / 2) / H2, cf - box.hs * .5, cf + box.hs * .5) : (mouse.x - vw / 2) / H2) : (wide ? cf : cx) + Math.sin(t * .6) * box.hs * .4, gy = near ? -(my - H2) / H2 : cy + Math.cos(t * .47) * hy * .5, h = Math.min(dt || .016, .033) / n;
     for (let k = 0; k < n; k++) drops.forEach((b, i) => {
-      b.r = box.hs * b.f; const tx = mix(cf * .5 + Math.sin(i * 2.1 + t * .13) * hx * (wide ? .55 : .72), gx, near ? Math.max(tight, .55) : tight), ty = mix(Math.cos(i * 1.3 + t * .17) * hy * .66, gy, near ? Math.max(tight, .55) : tight);
+      b.r = box.hs * b.f * (1 - .16 * pinned.k); const tx = mix(cf * .5 + Math.sin(i * 2.1 + t * .13) * hx * (wide ? .55 : .72), gx, near ? Math.max(tight, .55) : tight), ty = mix(Math.cos(i * 1.3 + t * .17) * hy * .66, gy, near ? Math.max(tight, .55) : tight);
       b.vx += (tx - b.x) * 3.1 * h; b.vy += (ty - b.y) * 3.1 * h;
       drops.forEach((c, j) => { if (i === j) return; const dx = b.x - c.x, dy = b.y - c.y, d = Math.hypot(dx, dy) || .01, o = (b.r + c.r) * 1.05 - d; if (o > 0) { b.vx += dx / d * o * 46 * h; b.vy += dy / d * o * 46 * h; } });
       const q = Math.exp(-h * 1.6); b.vx *= q; b.vy *= q; b.x += b.vx * h; b.y += b.vy * h;
@@ -252,9 +287,36 @@ void main(){vec2 q=(gl_FragCoord.xy*2.-R)/R.y;float near=9.;for(int i=0;i<${N};i
     gl.uniform3fv(u("A"), drops.flatMap(b => [b.x, b.y, b.r])); gl.uniform1f(u("F"), 17 / box.hs * .92);
   }, 1.9e6);
 
+  /* The visitor's sentence inside the wall. It runs for the edge, and the edge does not let it out */
+  const cell = $("#mine"), cellP = $("p", cell), push = $(".try", cell); let bits = [];
+  const cellFit = () => {
+    if (still) return; const W = box.w - 2 * box.b, H = box.h - 2 * box.b; cell.style.cssText += `;width:${W}px;height:${H}px;--mf:${(W * (bits.length > 8 ? .06 : bits.length > 5 ? .078 : .092)).toFixed(1)}`; cell.at = [box.x + box.b, box.y + box.b, W, H];
+    bits.forEach(b => { b.hx = cellP.offsetLeft + b.el.offsetLeft; b.hy = cellP.offsetTop + b.el.offsetTop; b.w = b.el.offsetWidth; b.h = b.el.offsetHeight; });
+    const l = bits[Math.min(2, bits.length - 1)]; push.style.left = l.hx + l.w / 2 + "px"; push.style.top = bits[0].hy - 52 + "px";
+  };
+  const cellFill = t => { cellP.replaceChildren(...t.split(" ").map(q => { const e = document.createElement("span"); e.textContent = q; return e; })); bits = $$("span", cellP).map(el => ({ el, x: 0, y: 0, vx: 0, vy: 0, t: 0, free: 0, sq: 0, ox: 0 })); $("small", cell).textContent = own() ? "You typed this. It never left this page." : "Written here. It stays here."; cell.at = null; };
+  const run = () => bits.forEach((b, i) => { b.x = cell.at[2] * .7; b.y = 0; b.vx = b.vy = 0; b.t = .05 + i * .075; b.free = .9; });
+  const shove = (px, py) => bits.forEach(b => { const dx = b.hx + b.x + b.w / 2 - px, dy = b.hy + b.y + b.h / 2 - py, d = Math.hypot(dx, dy) || 1, f = 900 + 2600 * Math.exp(-d / 260); b.vx += dx / d * f; b.vy += dy / d * f * .8; b.free = .75; });
+  const cellStep = dt => {
+    const on = box.p > .56 && H("#edge").done; if (on && (!cell.at || Math.abs(cell.at[2] - box.w + 2 * box.b) > 1)) { cellFit(); if (cell.on) cell.on = "fit"; }
+    if (on && !cell.on) run(); if (!!cell.on !== on) cell.style.opacity = on ? 1 : 0; cell.on = on; pinned.k += ((on ? 1 : 0) - pinned.k) * (1 - Math.exp(-dt * 4)); pinned.hit *= Math.exp(-dt * 5.5); if (pinned.hit < .004) pinned.hit = 0;
+    if (!on) return; const [X, Y, W, HH] = cell.at; cell.style.transform = `translate(${X}px,${Y}px)`;
+    bits.forEach(b => {
+      if (b.t > 0) { b.t -= dt; b.el.style.opacity = 0; if (b.t <= 0) { b.vx = -W * 3.2; b.vy = (Math.random() - .7) * 260; } return; }
+      const n = 3, h = dt / n; for (let k = 0; k < n; k++) {
+        if (b.free > 0) b.free -= h; else { b.vx += (-b.x * 95 - b.vx * 11) * h; b.vy += (-b.y * 95 - b.vy * 11) * h; } b.x += b.vx * h; b.y += b.vy * h;
+        [["x", "vx", b.hx, b.w, W], ["y", "vy", b.hy, b.h, HH]].forEach(([p, v, home, size, max]) => { const lo = 3 - home, hi = max - size - 3 - home, over = b[p] < lo ? lo : b[p] > hi ? hi : null; if (over === null) return; b[p] = over; const f = Math.abs(b[v]); if (f > 160) { const g = Math.min(1, f / 1700); pinned.hit = Math.max(pinned.hit, g); if (p === "x") { b.sq = g; b.ox = over === lo ? 0 : 100; } drops.forEach(d => { d[v] += (p === "x" ? -1 : 1) * Math.sign(b[v]) * g * .16 * (p === "x" ? -1 : 1); }); } b[v] *= -.42; b.free = Math.min(b.free, .16); });
+      }
+      b.sq *= Math.exp(-dt * 9); b.el.style.opacity = 1; b.el.style.transformOrigin = b.ox + "% 50%"; b.el.style.transform = `translate(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px) scale(${(1 - b.sq * .42).toFixed(3)},${(1 + b.sq * .22).toFixed(3)})`;
+    });
+    wall.style.setProperty("--hit", pinned.hit.toFixed(2));
+  };
+  cell.addEventListener("pointerdown", e => { if (!cell.at) return; const r = cell.getBoundingClientRect(); cell.classList.add("used"); shove(e.clientX - r.left, e.clientY - r.top); });
+
   /* ---------- 2. The sentence the lamp writes as you scroll ---------- */
-  const say = $("#say"), state = $("#state"), sw = words(state, state.textContent.trim(), still);
-  let sayAt = 0;
+  const say = $("#say"), state = $("#state"), sayText = state.textContent.trim();
+  let sayAt = 0, sw = words(state, sayText, still);
+  const sayFit = () => { state.style.fontSize = ""; const k = vh * .8 / state.offsetHeight; if (k < 1) state.style.fontSize = parseFloat(getComputedStyle(state).fontSize) * Math.sqrt(k) * .98 + "px"; };
   const sayStep = () => {
     const r = say.getBoundingClientRect(), k = clamp((-r.top / (r.height - vh) - .02) / .88) * sw.length; if (k === sayAt && sayAt) return; sayAt = k || 1e-6;
     sw.forEach((s, i) => { s.classList.toggle("pill", i > k - .45); shade(s, Math.max(0, i - k)); });
@@ -292,7 +354,7 @@ void main(){vec2 q=(gl_FragCoord.xy*2.-R)/R.y;float near=9.;for(int i=0;i<${N};i
   const tail = (el, o) => { const r = el.getBoundingClientRect(), fs = parseFloat(getComputedStyle(el).fontSize); return Object.assign({ x: r.right + fs * .12, y: r.top + r.height / 2, w: Math.max(3, fs * .07), h: fs * 1.02, halo: .75 }, o); };
 
   /* ---------- 4. Length ---------- */
-  const big = $("#big"), rng = $("#len"), slide = $(".slide"), rail = $(".rail"), lw = words(big, big.textContent.trim(), true); rail.innerHTML = "<i></i>".repeat(15); const dots = $$("i", rail); let was = 15;
+  const big = $("#big"), rng = $("#len"), slide = $(".slide"), rail = $(".rail"), bigText = big.textContent.trim(); let lw = words(big, bigText, true); rail.innerHTML = "<i></i>".repeat(15); const dots = $$("i", rail); let was = 15;
   const setLen = () => {
     const l = S.lengths[rng.value - 1], n = l[1]; slide.style.setProperty("--at", n / 15 * 100 + "%"); $("#lname").textContent = l[0]; $("#lsize").textContent = l[2]; rng.setAttribute("aria-valuetext", l[0] + ", " + l[2]);
     lw.forEach((w, i) => { w.style.setProperty("--dl", (n > was ? Math.max(0, i - was) : Math.max(0, was - 1 - i)) * 34 + "ms"); w.classList.toggle("pill", i >= n); shade(w, Math.max(0, i - n)); });
@@ -302,32 +364,82 @@ void main(){vec2 q=(gl_FragCoord.xy*2.-R)/R.y;float near=9.;for(int i=0;i<${N};i
   const drag = e => { const r = slide.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 15; let b = 0; S.lengths.forEach((l, i) => { if (Math.abs(l[1] - x) < Math.abs(S.lengths[b][1] - x)) b = i; }); if (rng.value != b + 1) { rng.value = b + 1; setLen(); } };
   rng.addEventListener("pointerdown", e => { if (e.pointerType === "mouse") e.preventDefault(); rng.focus({ preventScroll: true }); rng.setPointerCapture(e.pointerId); drag(e); });
   rng.addEventListener("pointermove", e => { if (rng.hasPointerCapture(e.pointerId)) drag(e); });
-  lw.forEach((w, i) => { w.onclick = () => { rng.value = S.lengths.findIndex(l => i < l[1]) + 1; setLen(); }; }); setLen();
+  big.onclick = e => { const i = lw.indexOf(e.target.closest(".pw")); if (i > -1) { rng.value = S.lengths.findIndex(l => i < l[1]) + 1; setLen(); } }; setLen();
+  // Fifteen words from any opening: the visitor's own, and a close of the right length.
+  const CLOSES = ["", "Cheers!", "Talk soon.", "See you soon.", "Have a lovely weekend.", "Have a great day tomorrow.", "Let me know if that works.", "Let me know if you have questions.", "Let me know if you have any questions.", "Let me know if you have any other questions.", "Let me know if you have any questions before Friday.", "Let me know if you have any questions before the weekend.", "Let me know if you have any questions about it before Friday.", "Let me know if you have any questions before we meet on Friday."].map(s => s.replace(/'/g, "’"));
 
   const showLen = tour($("#length .lens"), [[1000, 4], [2700, 1], [4300, 3]].map(([ms, v]) => [ms, () => { rng.value = v; setLen(); }]));
 
   /* ---------- 5. Rewrite ---------- */
-  const seg = $("#seg"), rw = $("#rw"), typo = s => s.replace(/'/g, "’"); let turn = 0, opened = 0; $("#was").textContent = S.before;
+  const seg = $("#seg"), rw = $("#rw"), typo = s => s.replace(/'/g, "’"); $("#was").textContent = S.before;
   seg.innerHTML = '<span class="thumb"></span><span class="try" aria-hidden="true">Pick another</span>' + S.rewrites.map((r, i) => `<label><input class="vh" type="radio" name="rw" value="${i}"${i ? "" : " checked"}>${r[0]}</label>`).join("");
   const thumb = $(".thumb", seg), place = () => { const l = $("input:checked", seg).parentNode; thumb.style.cssText = `width:${l.offsetWidth}px;height:${l.offsetHeight}px;transform:translate(${l.offsetLeft}px,${l.offsetTop}px)`;
     const all = $$("label", seg), n = all[(all.indexOf(l) + 1) % all.length], to = n.offsetTop > all[0].offsetTop ? all[l === all[1] ? 0 : 1] : n; seg.style.setProperty("--tx", Math.max(56, to.offsetLeft + to.offsetWidth / 2) + "px"); };
   words(rw, typo(S.rewrites[0][1]), true);
   seg.onchange = e => {
-    place(); if (e.isTrusted) rw.setAttribute("aria-live", "polite"); const id = ++turn, t = typo(S.rewrites[+e.target.value][1]); if (still) return words(rw, t, true);
-    const ws = $$(".pw", rw); ws.forEach((w, i) => { w.style.setProperty("--dl", (ws.length - 1 - i) * 18 + "ms"); w.style.setProperty("--p", "var(--g2)"); w.classList.add("pill"); }); opened = -performance.now();
-    setTimeout(() => { if (id !== turn) return; const n = words(rw, t, false); n.forEach((w, i) => { w.style.setProperty("--p", "var(--g1)"); w.style.setProperty("--dl", 60 + i * 46 + "ms"); }); opened = performance.now(); rw.offsetWidth; requestAnimationFrame(() => n.forEach(w => w.classList.remove("pill"))); }, 420 + ws.length * 14);
+    place(); if (e.isTrusted) rw.setAttribute("aria-live", "polite"); recast(rw, typo(S.rewrites[+e.target.value][1]), 1e3);
   };
   const showRw = tour(seg, [[1500, 1], [4200, 6], [7200, 3]].map(([ms, v]) => [ms, () => { const i = $$("input", seg)[v]; i.checked = true; i.dispatchEvent(new Event("change", { bubbles: true })); }]));
-  const rwPen = () => { const ws = $$(".pw", rw), t = performance.now() - Math.abs(opened), i = !opened ? ws.length - 1 : opened < 0 ? Math.max(0, ws.length - 1 - Math.floor(t / 18)) : Math.min(ws.length - 1, Math.floor(t / 46)); return tail(ws[i], { quick: opened !== 0 && t < 1800 }); };
 
-  /* ---------- 6. Tiles ---------- */
-  const tiles = $$("#tiles>div"); let over = null, tile = null;
-  tiles.forEach(d => { d.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") over = d; }); d.addEventListener("pointerleave", () => { over = null; }); });
-  const tilePick = () => {
-    let best = null, bd = 1e9; tiles.forEach((d, i) => { const r = d.getBoundingClientRect(), k = Math.abs(r.top + r.height / 2 - vh * .52) + (vw > 700 ? Math.abs(r.left + r.width / 2 - mouse.x) * .12 : 0); if (k < bd) { bd = k; best = d; } });
-    const next = over || best; if (next !== tile) { tile && tile.classList.remove("on"); (tile = next).classList.add("on"); }
-    const d = $("[data-dock]", tile), r = d.getBoundingClientRect(), bare = d.tagName === "U"; return { x: r.right + (bare ? 0 : 6), y: r.top + r.height / 2, w: 5, h: bare ? r.height : r.height * .86, halo: .8 };
+  /* ---------- 6. One window that turns into every app ---------- */
+  const apps = $("#apps"), win = $("#win"), line = $("#line"), caps = $$("#caps li"), place6 = { i: -1, j: 0, t: 0, looks: [] }; caps.forEach((c, i) => c.style.setProperty("--i", i));
+  const looksOf = i => { // name, typeface, written, suggested
+    const t = phrase(), w = t.split(" "), n = Math.ceil(w.length * .45), at = (name, face, q) => [name, face, q.slice(0, n).join(" "), q.slice(n).join(" ")], chat = t.replace(/[.…]$/, "").toLowerCase().split(" ");
+    return [[at("Mail", 0, w), at("Pages", 2, w), ["Terminal", 3, 'git commit -m "fix', 'the login test"']], [at("Slack", 1, chat), at("Mail", 0, w)], [["Até", "amanhã"], ["À", "demain"], ["Hasta", "mañana"], ["Bis", "morgen"], ["A", "domani"], ["See you", "tomorrow"]].map(l => ["Pages", 2, ...l]),
+      ["teh", "the", ":coffee:", "☕️", "/sig", "Best, Ana"].map(x => ["Notes", 6, x, ""]), [at("Mail", 0, w)], [["Menu bar", 5, sum.words + (sum.words === 1 ? " word" : " words"), "so far"]]][i];
   };
+  const look = () => { const [name, face, a, b] = place6.looks[place6.j]; place6.t = 0; recast(line, b ? a + " " + b : a, a.split(" ").length, () => { win.dataset.on = place6.i === 4 ? 4 : face; $("#wname").textContent = name; }); };
+  const setApp = i => { if (i === place6.i) return; place6.i = i; place6.j = 0; place6.looks = looksOf(i); caps.forEach((c, k) => c.classList.toggle("on", k === i)); look(); };
+  const appStep = dt => { const r = apps.getBoundingClientRect(); setApp(Math.min(5, Math.floor(clamp(-r.top / (r.height - vh)) * 6))); if ((place6.t += dt) > (place6.i === 3 ? 1.7 : 2.7) && place6.looks.length > 1) { place6.j = (place6.j + 1) % place6.looks.length; look(); } };
+
+  /* ---------- Carry the visitor's sentence down the page ---------- */
+  const carry = () => {
+    const t = phrase(), me = own(), w = t.split(" "); if (t + me === carry.t) return; carry.t = t + me;
+    sw = words(state, me ? t + " You’ve typed something like that before. Keep the next words with one key, or keep typing and they make way." : sayText, still); sayAt = 0; if (still) sw.forEach(s => shade(s, 0));
+    lw = words(big, me ? (w.length < 15 ? t + " " + CLOSES[Math.min(13, 15 - w.length)] : w.slice(0, 15).join(" ")).trim() : bigText, true); was = 15; setLen();
+    cellFill(t); place6.i = -1; if (still) setApp(0); else { const [, , a, b] = looksOf(0)[0]; words(line, a + " " + b, true).forEach((s, i) => s.classList.toggle("gh", i >= a.split(" ").length)); } if (running) layout();
+  };
+
+  /* ---------- The score ---------- */
+  const score = $("#score"), tale = $("#tale");
+  const total = () => {
+    const h = H("#dusk"), T = mine.typed, K = sum.words, s = Math.round(sum.letters * .3); if (!K) return;   // 40 words a minute is 200 letters a minute
+    const line1 = T ? `You typed ${T} ${T === 1 ? "word" : "words"}.` : "You typed nothing.", line2 = T ? `The page finished ${K}.` : `The page finished ${K} words.`;
+    const b = q => { const e = document.createElement("b"); e.textContent = q; if (h.done) e.className = "on"; return [e, " "]; }; score.replaceChildren(...line1.split(" ").flatMap(b), document.createElement("br"), ...line2.split(" ").flatMap(b));
+    h.ws = $$("b", score).map(el => ({ el })); if (running) measure(h); total.b = h.ws.map(w => w.el).filter(e => parseInt(e.textContent) === K).pop(); total.K = K;
+    tale.innerHTML = "<span></span><b>Stop typing the predictable part.</b> "; tale.firstChild.textContent = `That’s ${sum.letters} letters you didn’t type, or about ${s < 90 ? s + " seconds" : Math.round(s / 60) + " minutes"} at 40 words a minute.`;
+  };
+  const roll = () => { if (still || !total.b) return; const e = total.b, K = total.K, dot = e.textContent.replace(/\d/g, ""), t0 = performance.now(); e.style.minWidth = e.offsetWidth + "px"; const f = () => { const k = clamp((performance.now() - t0) / 1100); e.textContent = Math.round(K * (1 - (1 - k) ** 4)) + dot; if (k < 1) requestAnimationFrame(f); }; f(); };
+
+  /* ---------- Tab writes the page ----------
+     Only while the caret is in the page: after the visitor's own sentence, or after a click on the button or on a
+     heading. Reaching the button with Tab does not switch it on, so nobody is caught by it. Escape gives Tab back. */
+  const coarse = matchMedia("(pointer:coarse)").matches, penEl = $("#pen"), penB = $(".pk b", penEl); let glide = null, queued = false, tapped = 0;
+  const waiting = () => { const h = active.h; return !glide && h && !h.done && h.keep < h.ws.length ? h : null; };
+  const stops = () => {
+    const y = e => e.getBoundingClientRect().top + scrollY, pin = (e, k) => y(e) + k * Math.max(0, e.offsetHeight - vh), head = s => y($(s + " h2")) - Math.min(vh * .2, 150), mid = e => y(e) - Math.max(116, still ? (vh - e.offsetHeight) / 2 : 0);
+    let last = -1e9; return [pin(say, .93), head("#context"), mid($(".two")), head("#length"), mid($(".lens")), head("#rewrite"), mid($(".was")), head("#quiet"), ...caps.map((c, i) => still ? mid(c) : pin(apps, (i + .5) / 6)), pin(edge, .8), y($("#ledger h3")) - Math.max(116, vh * .22), pin(dusk, .2)].filter(v => v - last > vh * .3 && (last = v, true));
+  };
+  const arm = on => { armed = on; penEl.classList.toggle("armed", on); penStep(); };
+  const land = () => { arm(false); $("#final-dl").focus({ preventScroll: true }); };   // the last Tab ends on the download
+  const step = all => {
+    const h = waiting(); if (h) return keep(h, all ? 99 : 1); if (all) return; if (glide) { queued = true; return; }
+    const l = stops(), to = l.find(v => v > scrollY + 12); if (to === undefined) return land(); const d = to - scrollY;
+    if (still) { scrollTo({ top: to, behavior: "instant" }); if (to === l[l.length - 1]) land(); return; }
+    glide = { from: scrollY, to, t: 0, s: clamp(d / vh * 1.15, .85, 3.4), ease: d > vh * 1.4 ? sm : io, last: to === l[l.length - 1] };
+  };
+  const glideStep = dt => { const g = glide; g.t = Math.min(1, g.t + dt / g.s); scrollTo({ top: mix(g.from, g.to, g.ease(g.t)), behavior: "instant" }); if (g.t < 1) return; glide = null; if (g.last) return land(); if (queued) { queued = false; setTimeout(step, 180); } };
+  const penStep = () => { const h = waiting(), up = armed || scrollY > vh * .45 && !["hero", "dusk", "setup"].includes(active.kind) && dusk.getBoundingClientRect().top > vh * .4, t = armed && h ? "Keep a word" : armed ? "Next" : coarse ? "Keep writing" : "Write the page with"; penEl.classList.toggle("up", up); penEl.classList.toggle("half", armed && !!h); if (penB.textContent !== t) penB.textContent = t; };
+  const take = () => { arm(true); penEl.classList.add("up"); penEl.focus({ preventScroll: true }); };
+  const press = all => { penEl.classList.add("down"); setTimeout(() => penEl.classList.remove("down"), 140); step(all); };
+  penEl.addEventListener("click", () => { take(); press(); });
+  penEl.addEventListener("keydown", e => {
+    if (!armed || e.metaKey || e.ctrlKey || e.altKey) return; const all = e.key === "`" || e.code === "Backquote"; if (e.key === "Escape" || e.key === "Tab" && e.shiftKey) return arm(false);
+    if (e.key !== "Tab" && !all) return; e.preventDefault(); if (e.repeat && (glide || e.timeStamp - tapped < 130)) return; tapped = e.timeStamp; press(all);
+  });
+  penEl.addEventListener("blur", () => armed && arm(false));
+  heads.forEach(h => { if (h.el.dataset.cut) h.el.addEventListener("click", () => { if (!getSelection().toString()) take(); }); });
+  ["wheel", "touchstart", "pointerdown"].forEach(n => addEventListener(n, () => { glide = null; queued = false; }, { passive: true, capture: true }));
 
   /* ---------- 8. Dusk to day ---------- */
   const dusk = $("#dusk"), flood = $("#flood"), day = $("#day"), setup = $("#setup"), lastEl = $(".last"), theme = $("meta[name=theme-color]"); let dawn = 0;
@@ -354,20 +466,21 @@ void main(){vec2 q=(gl_FragCoord.xy*2.-R)/R.y;float near=9.;for(int i=0;i<${N};i
     { kind: "say", on: top(say, .7), get: sayPen },
     heading("#context"), { kind: "out", on: top(out, .72), get: () => tail(out.lastElementChild) },
     heading("#length"), { kind: "grip", on: top(slide, .86), get: () => { const r = slide.getBoundingClientRect(); return { x: r.left + r.width * S.lengths[rng.value - 1][1] / 15, y: r.top + 36, w: 10, h: 64, halo: 1, quick: true }; } },
-    heading("#rewrite"), { kind: "rw", on: top(rw, .66), get: rwPen },
-    heading("#quiet"), { kind: "tiles", on: top($("#tiles"), .56), get: tilePick },
+    heading("#rewrite"), { kind: "rw", on: top(rw, .66), get: () => castPen(rw) },
+    heading("#quiet"), { kind: "apps", on: top(apps, .35), get: () => { const b = apps.getBoundingClientRect(); return Object.assign(castPen(line), { fixed: b.top <= 0 && b.bottom >= vh, quick: true, ink: win.dataset.on === "2" }); } },
     { kind: "edge", h: H("#edge"), on: top(edge, .55), get: (dt, near) => {
       const h = H("#edge"), b = edge.getBoundingClientRect(), fixed = b.top <= 0 && b.bottom >= box.H; if (box.p > .015 && !h.done) return Object.assign(write(h, dt, near), { fixed });
-      const slim = vw <= 900, l = h.lines[1] || h.lines[0]; return { x: slim ? Math.max(12, box.x - 11) : Math.max(h.done ? h.el.getBoundingClientRect().left + l.x1 + 44 : vw * .05, box.x - 30), y: box.top + box.y + box.h / 2, w: slim ? 6 : 9, h: Math.min(box.h * .62, box.H * .5), halo: .9, fixed, quick: box.p > .02 };
+      const slim = vw <= 900, l = h.lines[1] || h.lines[0]; return { x: slim ? Math.max(12, box.x - 11) : Math.max(h.done ? h.el.getBoundingClientRect().left + l.x1 + 44 : vw * .05, box.x - 30), y: box.top + box.y + box.h / 2, w: slim ? 6 : 9, h: Math.min(box.h * .62, box.H * .5), halo: .9 + pinned.hit * 1.6, fixed, quick: box.p > .02 };
     } },
     { kind: "ledger", on: top($("#ledger"), .5), get: () => { const e = $("#ledger h3"), r = document.createRange(); r.selectNodeContents(e); const q = r.getBoundingClientRect(); return { x: q.right + 7, y: q.top + q.height / 2, w: 4, h: 28, halo: .7 }; } },
-    { kind: "dusk", h: H("#dusk"), on: top(dusk, .55), get: () => { const b = dusk.getBoundingClientRect(); if (lamp.near) finish(H("#dusk")); return Object.assign(inScene(moon, 1, end.cam, end.x), { fixed: b.top <= 0 && b.bottom >= vh, gone: dawn > .02 }); } },
+    { kind: "dusk", h: H("#dusk"), on: top(dusk, .55), get: () => { const b = dusk.getBoundingClientRect(); if (lamp.near && !H("#dusk").done) { finish(H("#dusk")); roll(); } return Object.assign(inScene(moon, 1, end.cam, end.x), { fixed: b.top <= 0 && b.bottom >= vh, gone: dawn > .02 }); } },
     { kind: "setup", on: () => dawn > .52, get: () => { const r = document.createRange(); r.selectNodeContents(setup.lastChild); const q = r.getBoundingClientRect(), fs = parseFloat(getComputedStyle(setup).fontSize); return { x: q.right + fs * .095, y: q.top + q.height / 2, w: fs * .062, h: fs * .86, halo: 0, ink: true, fixed: dusk.getBoundingClientRect().bottom >= vh, rigid: true, snap: true }; } },
     heading("#need"), heading("#questions")
   ];
   let active = docks[0], lit = $$(".lit"), last = null;
   function lampStep(dt) {
-    let i = 0; docks.forEach((d, k) => { if (d.on()) i = k; }); active = docks[i]; docks.forEach((d, k) => { if (d.h && k < i) finish(d.h); });
+    // while Tab is writing, a heading keeps the lamp until it is finished
+    let i = 0; docks.every((d, k) => { if (d.on()) i = k; return !(armed && i === k && d.h && !d.h.done && d.h.el.dataset.cut); }); active = docks[i]; docks.forEach((d, k) => { if (d.h && k < i) finish(d.h); });
     const sy = scrollY, L = lamp; if (last !== active) { last = active; L.lock = false; L.since = 0; ({ out: showSources, grip: showLen, rw: showRw })[active.kind]?.(); } L.since += dt;
     let cy = L.fixed ? L.y : L.y - sy; const T = active.get(dt, L.near);
     if (!!T.fixed !== L.fixed) { L.y = T.fixed ? cy : cy + sy; L.fixed = !!T.fixed; lampEl.style.position = L.fixed ? "fixed" : "absolute"; }
@@ -389,42 +502,51 @@ void main(){vec2 q=(gl_FragCoord.xy*2.-R)/R.y;float near=9.;for(int i=0;i<${N};i
   }
 
   /* ---------- One loop ---------- */
-  const layout = () => { vw = document.documentElement.clientWidth; vh = innerHeight; heads.forEach(measure); place(); L0(); };
+  const layout = () => { vw = document.documentElement.clientWidth; vh = innerHeight; heads.forEach(measure); place(); sayFit(); cell.at = null; L0(); };
+  if (still) addEventListener("scroll", () => penStep(), { passive: true });
   const comp = $(".composer"), stage = $(".stage"), L0 = () => { const y = mac.offsetTop + mac.clientTop; stage.style.cssText = `--ch:${stage.clientHeight - y - comp.offsetTop}px;--mt:${y}px;--ml:${mac.offsetLeft + mac.clientLeft}px`; };
-  let prev = 0, running = false; const deck = $(".stage>.deck"), light = () => duskStep.light;
+  let prev = 0; const deck = $(".stage>.deck"), light = () => duskStep.light;
   function frame(now) {
     requestAnimationFrame(frame); if (document.hidden) { prev = now; return; }
     const dt = Math.min(.05, (now - prev) / 1000 || .016), t = now / 1000; prev = now; nav.classList.toggle("shut", scrollY > 60);
     hero.on = active.kind === "hero" && H("#top").done && lamp.near; if (hero.on && !hero.lit) { hero.lit = true; hero.P = .05; }
     if (scrollY < vh * 1.3) heroStep(dt);
+    if (glide) glideStep(dt);
     const near = el => { const r = el.getBoundingClientRect(); return r.top < vh && r.bottom > 0; };
-    if (near(say)) sayStep(); if (near(edge) || !wall.style.width) wallStep(); if (near(dusk) || near(day) || duskStep.light) duskStep(dt);
-    lampStep(dt); air.day = active.kind === "dusk" || active.kind === "setup" || light(); air.I += ((air.day ? 0 : active.kind === "hero" ? 1 : .8) - air.I) * (1 - Math.exp(-dt * 2.6));
+    if (near(say)) sayStep(); if (near(apps)) appStep(dt); if (near(edge) || !wall.style.width) { wallStep(); cellStep(dt); } const e = near(dusk); if (e && !frame.dusk) total(); frame.dusk = e; if (e || near(day) || duskStep.light) duskStep(dt);
+    lampStep(dt); penStep(); air.day = active.kind === "dusk" || active.kind === "setup" || light(); air.I += ((air.day ? 0 : active.kind === "hero" ? 1 : .8) - air.I) * (1 - Math.exp(-dt * 2.6));
     if (scrollY < vh) deck.style.setProperty("--dx", (lamp.x - vw / 2).toFixed(0)); scenes.forEach(s => { if (s.seen && !s.dead) s.draw(t, dt); });
   }
   const start = () => {
-    if (running) return; running = true; layout(); new ResizeObserver(layout).observe(document.body);
+    if (running) return; running = true; carry(); layout(); setLight(lightAt(hourNow())); tick(); setInterval(tick, 2e4); new ResizeObserver(layout).observe(document.body);
     if (still) { // the lamp stands still in its two scenes
       const posts = [[plain, 0, hero, hero.at], [moon, 1, end, end.x]].map(a => { const i = document.createElement("i"); i.className = "bar-l"; a[0].after(i); return [i, ...a]; });
+      new IntersectionObserver(e => e[0].isIntersecting && total(), { rootMargin: "100%" }).observe(dusk);
       const once = () => { wallStep(); posts.forEach(([i, cv, M, o, x]) => { const q = inScene(cv, M, o.cam, x), b = cv.parentNode.getBoundingClientRect(); i.style.cssText = `left:${q.x - b.left}px;top:${q.y - b.top}px;width:${q.w}px;height:${q.h}px`; }); scenes.forEach(s => s.draw(4, 0)); if (scenes.some(s => !s.ready && !s.dead)) setTimeout(once, 60); }; once(); addEventListener("resize", () => { sig = sig2 = ""; once(); }); }
     else { lampEl.classList.add("lit-up"); lamp.y = vh * .5 + scrollY; prev = performance.now(); requestAnimationFrame(frame); }
     // the halo is dithered by hand, because a plain gradient this dark shows bands
     if (!still) requestIdleCallback ? requestIdleCallback(glow) : setTimeout(glow, 200);
   };
   function glow() {
-    const n = 520, c = document.createElement("canvas"), x = c.getContext("2d"), d = x.createImageData(c.width = c.height = n, n); for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k += 4) { const r = Math.hypot(i - n / 2, j - n / 2) / (n / 2), a = r < 1 ? (.115 * Math.exp(-r * r * 9) + .05 * Math.exp(-r * r * 2.6)) * (1 - r * r) * 255 : 0; d.data[k] = 255; d.data[k + 1] = 251; d.data[k + 2] = 240; d.data[k + 3] = a + Math.random(); }
+    const [R, G, B] = LIGHTS[lightNo][2].split(" "), n = 520, c = document.createElement("canvas"), x = c.getContext("2d"), d = x.createImageData(c.width = c.height = n, n); for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k += 4) { const r = Math.hypot(i - n / 2, j - n / 2) / (n / 2), a = r < 1 ? (.115 * Math.exp(-r * r * 9) + .05 * Math.exp(-r * r * 2.6)) * (1 - r * r) * 255 : 0; d.data[k] = R; d.data[k + 1] = G; d.data[k + 2] = B; d.data[k + 3] = a + Math.random(); }
     x.putImageData(d, 0, 0); c.toBlob(b => { halo.style.backgroundImage = `url(${URL.createObjectURL(b)})`; });
   }
   Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 900))]).then(start); document.fonts.ready.then(() => running && layout());
 
   /* ---------- The field ---------- */
-  const LINES = [[["type", "Hi Priya, than"], ["tab", 4], ["all"], ["wait", 700], ["all"], ["wait", 2600]], [["type", "Can we mo"], ["tab", 3], ["all"], ["wait", 2400]], [["type", "Bom dia a todos, se"], ["tab", 3], ["all"], ["wait", 2400]]];
-  let line = 0, had = 0; const demo = MRDemo($("#demo"), { onaccept: count, ondone: () => demo.play(LINES[++line % LINES.length]), onchange: v => { const k = v.split(/\s+/).filter(Boolean).length; if (k > had) accept(k - had); had = k; } });
+  const now = hourNow(), LINES = [[["type", innerWidth < 701 ? "Hi Priya, than" : `Good ${now < 5 || now > 17 ? "evening" : now < 12 ? "morning" : "afternoon"} Pri`], ["tab", 4], ["all"], ["wait", 700], ["all"], ["wait", 2600]], [["type", "Can we mo"], ["tab", 3], ["all"], ["wait", 2400]], [["type", "Bom dia a todos, se"], ["tab", 3], ["all"], ["wait", 2400]]];
+  let turn = 0, had = 0, settle = 0; const demo = MRDemo($("#demo"), {
+    onaccept: t => { mine.taken += wordsIn(t).length; count(t); }, onnext: () => { take(); press(); }, ondone: () => demo.play(LINES[++turn % LINES.length]),
+    ontake: () => { mine.on = true; mine.bank = mine.typed = 0; mine.taken = wordsIn($("#demo textarea").value).length; recount(); },   // from here on it is the visitor's own count
+    onchange: v => {
+      const k = wordsIn(v).length; if (k > had) accept(k - had); had = k; if (!mine.on) return;
+      if (!k) { mine.bank = mine.typed; mine.taken = 0; } mine.text = v; mine.typed = mine.bank + Math.max(0, k - mine.taken); clearTimeout(settle); settle = setTimeout(carry, 350);
+    } });
   $("#demo .doc").onclick = () => $("#demo textarea").focus({ preventScroll: true }); $("#demo").addEventListener("pointerdown", () => $("#demo").classList.add("used")); $("#demo textarea").addEventListener("focus", () => $("#demo").classList.add("used"));
   const begin = () => H("#top").done ? setTimeout(() => demo.play(LINES[0]), still ? 0 : 700) : setTimeout(begin, 120); begin();
   if (matchMedia("(pointer:coarse)").matches) $("#demo .try").textContent = "Tap a key";
 
   // On a phone the download is no use, so the buttons hand the page over to the Mac.
   if (navigator.share && matchMedia("(pointer:coarse)").matches) ["hero-dl", "final-dl", "install-dl"].forEach(id => { const a = $("#" + id), s = $$("span", a); s[0].textContent = "Send this"; s[1].textContent = "to your Mac"; a.addEventListener("click", e => { e.preventDefault(); navigator.share({ title: document.title, url: location.href.split("#")[0] }).catch(() => {}); }); });
-  window.MR = { docks, lamp, hero, end, box, heads, scenes, active: () => active.kind };
+  window.MR = { stops, phrase, mine, sum, setLight, docks, lamp, hero, end, box, heads, scenes, active: () => active.kind };
 })();

@@ -8,6 +8,7 @@ const root = new URL('../', import.meta.url), html = readFileSync(new URL('index
 assert.match(html, /<span id="ver-hero">[\d.]+</); assert.match(html, /var DL_BASE = "[^"]+\/v[\d.]+\/";/);
 const next = html.replace(/(<span id="ver(-hero)?">)[^<]*/g, '$19.9.9').replace(/(releases\/download\/)v\d+\.\d+\.\d+\//g, '$1v9.9.9/').replace(/(MindReader-)[0-9.]+(\.dmg)/g, '$19.9.9$2');
 assert.ok(!next.includes(V), 'a release leaves no trace of the old version'); assert.equal(next.match(/MindReader-9\.9\.9\.dmg/g).length, 5);
+assert.ok(!/noindex/.test(html), 'search engines may list the page');
 for (const id of ['nav-dl', 'hero-dl', 'install-dl', 'final-dl', 'releases-link', 'foot-releases']) assert.equal(html.split(`id="${id}"`).length, 2, id);
 
 const type = { html: 'text/html', css: 'text/css', js: 'text/javascript', xml: 'text/xml', woff2: 'font/woff2', png: 'image/png', jpg: 'image/jpeg' };
@@ -23,17 +24,17 @@ for (const [w, h] of [[1280, 800], [768, 1024], [360, 740]]) {
   // the first heading is typed, suggested, accepted, and then left alone
   await p.waitForFunction(() => document.querySelector('#top .g.sug b.part'), null, { timeout: 4000 }); await p.waitForFunction(() => document.querySelectorAll('#top .g b.on').length === 7 && !document.querySelector('#top .part, #tip.up'), null, { timeout: 5000 });
   // three invitations, each gone once taken up; a key works even when nothing is suggested
-  assert.equal(await invites(), 3); await p.waitForFunction(() => +document.querySelector('#tally').textContent >= 5, null, { timeout: 1500 });
+  assert.equal(await invites(), 4); await p.waitForFunction(() => +document.querySelector('#tally').textContent >= 5, null, { timeout: 1500 });
   await ta.click(); assert.equal(await v(), ''); await p.keyboard.type('Let me know if '); await p.keyboard.press('Tab'); assert.equal((await v()).trimEnd(), 'Let me know if you');
   await p.keyboard.press('Escape'); assert.equal(await p.locator('.m-g').textContent(), ''); await p.keyboard.press('Tab'); assert.notEqual(await p.evaluate(() => document.activeElement.tagName), 'TEXTAREA', 'Tab leaves the field');
   await ta.focus(); await p.keyboard.type(' h'); const said = (await v()).trim().split(/\s+/).length, had = (await p.waitForTimeout(600), +await p.locator('#tally').textContent()); await p.keyboard.press('`'); assert.match(await v(), /^Let me know if you have any questions/);
   await p.waitForTimeout(700); assert.equal(+await p.locator('#tally').textContent() - had, (await v()).trim().split(/\s+/).length - said + 1, 'the menu bar counts what was accepted'); await fits(p, w);
-  await p.locator('[data-key=esc]').click(); assert.equal(await p.locator('.m-g').textContent(), ''); await p.locator('[data-key=tab]').click(); assert.notEqual(await p.locator('.m-g').textContent(), '', 'a key always answers'); assert.equal(await invites(), 2, 'keys');
+  await p.locator('[data-key=esc]').click(); assert.equal(await p.locator('.m-g').textContent(), ''); await p.locator('[data-key=tab]').click(); assert.notEqual(await p.locator('.m-g').textContent(), '', 'a key always answers'); assert.equal(await invites(), 3, 'keys');
   const len = p.locator('#len'); await len.scrollIntoViewIfNeeded(); const q = await len.boundingBox(); await p.mouse.move(q.x + q.width * .45, q.y + 30); await p.mouse.down(); await p.mouse.move(q.x + q.width * .98, q.y + 30, { steps: 6 }); await p.mouse.up(); assert.equal(await len.inputValue(), '5', 'drag');
   await len.press('ArrowLeft'); assert.equal(await p.locator('#lname').textContent(), 'Very long');
   const word = p.locator('[name=copied]'); await word.scrollIntoViewIfNeeded(); await word.click(); assert.match(await p.locator('#out').textContent(), /door/);
   await p.locator('#seg label').nth(1).click(); await p.waitForTimeout(900); assert.match(await p.locator('#rw').textContent(), /^Report by tomorrow/);
-  assert.equal(await invites(), 0, 'every invitation taken up'); await walk(p); await fits(p, w); const s = p.locator('summary').nth(1); await s.focus(); await p.keyboard.press('Enter'); assert.ok(await p.locator('details').nth(1).evaluate(d => d.open));
+  assert.equal(await invites(), 1, 'every invitation taken up but the push'); await walk(p); await fits(p, w); const s = p.locator('summary').nth(1); await s.focus(); await p.keyboard.press('Enter'); assert.ok(await p.locator('details').nth(1).evaluate(d => d.open));
   await p.waitForTimeout(2000);
   // every heading ends up written, and every focused thing is on screen and visible
   assert.equal(await p.locator('.g b:not(.on)').count(), 0, 'headings written');
@@ -42,13 +43,26 @@ for (const [w, h] of [[1280, 800], [768, 1024], [360, 740]]) {
   assert.ok(n > 20 && n < 60, 'Tab reaches the end: ' + n); assert.deepEqual(lost, [], 'focus stays visible');
   assert.deepEqual(p.err, []); assert.deepEqual(p.out, [], 'no outside requests'); await p.context().close(); console.log(w, 'ok');
 }
+{ // the visitor writes the page: type, then nothing but Tab, down to the download
+  const p = await open({ viewport: { width: 1440, height: 900 } }), at = () => p.evaluate(() => ({ y: scrollY, id: document.activeElement.id, armed: document.querySelector('#pen').classList.contains('armed') })), rest = async () => { for (let y = -1, n; (n = (await at()).y) !== y; y = n) await p.waitForTimeout(140); };
+  await p.waitForTimeout(3500); assert.equal(await p.locator('.m-n').evaluate(e => e.offsetHeight), 0, 'the hidden invitation takes no line, so Download stays put'); await p.click('#demo textarea'); await p.keyboard.type('We sail to Crete on <b>Sunday</b>'); await p.keyboard.press('Tab'); assert.notEqual((await at()).id, 'pen', 'no invitation yet, so Tab is the browser\u2019s');
+  await p.click('#demo textarea', { position: { x: 760, y: 12 } }); await p.waitForSelector('#demo.ready'); await p.waitForFunction(() => /Tab takes/.test(document.querySelector('#demo [role=status]').textContent), null, { timeout: 2000 }); await p.keyboard.press('Escape'); await p.keyboard.press('Tab'); assert.notEqual((await at()).id, 'pen', 'Escape gives Tab back'); await p.click('#demo textarea', { position: { x: 760, y: 12 } }); await p.waitForSelector('#demo.ready'); await p.keyboard.press('Tab');
+  let s = await at(); assert.deepEqual([s.id, s.armed], ['pen', true]); await rest(); assert.match(await p.textContent('#state'), /^We sail to Crete on <b>Sunday<\/b>\. /, 'shown as text, never as markup');
+  await p.keyboard.press('Tab'); await rest(); await p.waitForTimeout(700); assert.equal(await p.locator('#context .g b.on').count(), 2, 'half a heading'); await p.waitForTimeout(1800); assert.equal(await p.locator('#context .g b.on').count(), 2, 'and it waits');
+  await p.keyboard.press('Tab'); await p.waitForTimeout(500); assert.equal(await p.locator('#context .g b.on').count(), 3, 'Tab keeps one word'); await p.keyboard.press('`'); await p.waitForTimeout(700); assert.equal(await p.locator('#context .g b.on').count(), 5, 'the backtick keeps all');
+  await p.keyboard.press('Escape'); assert.equal((await at()).armed, false); await p.keyboard.press('Tab'); assert.notEqual((await at()).id, 'pen', 'Escape gives Tab back here too'); await p.keyboard.press('Shift+Tab'); assert.deepEqual([(await at()).id, (await at()).armed], ['pen', false], 'arriving with Tab does not switch it on'); await p.keyboard.press('Tab'); assert.notEqual((await at()).id, 'pen', 'so nobody is caught');
+  await p.click('#pen'); let n = 0, out = 0; for (; n < 60 && (s = await at()).id !== 'final-dl'; n++) { await p.keyboard.press('Tab'); await rest(); if (await p.evaluate(() => MR.active() === 'edge')) for (let k = 0; k < 12; k++) { out += await p.evaluate(() => { const w = document.querySelector('#wall').getBoundingClientRect(); return [...document.querySelectorAll('#mine p span')].filter(e => { const r = e.getBoundingClientRect(); return e.style.opacity === '1' && (r.left < w.left - 1 || r.right > w.right + 1 || r.top < w.top - 1 || r.bottom > w.bottom + 1); }).length; }); await p.waitForTimeout(40); } }
+  assert.ok(n < 60, 'Tab reaches the download'); assert.equal(out, 0, 'no word gets out of the Mac'); assert.equal((await at()).armed, false, 'and then Tab is free');
+  await p.waitForTimeout(1600); const sum = await p.evaluate(() => MR.sum.words), said = await p.textContent('#score'); assert.match(said, new RegExp(`^You typed 6 words\\. The page finished ${sum}\\. $`), said); assert.equal(+await p.textContent('.bar .tally'), sum); assert.deepEqual(p.err, []); assert.deepEqual(p.out, [], 'the sentence is sent nowhere');
+  assert.equal(await p.evaluate(() => localStorage.length + sessionStorage.length + document.cookie.length), 0, 'or kept'); await p.context().close(); console.log('written with Tab ok', n, 'presses');
+}
 for (const [name, o, q] of [['reduced motion', { reducedMotion: 'reduce' }, ''], ['no WebGL', {}, '?nogl'], ['no JavaScript', { javaScriptEnabled: false }, '']]) {
   const p = await open({ viewport: { width: 1280, height: 800 }, ...o }, q); if (name !== 'no JavaScript') { await walk(p); await fits(p, name); }
   for (const s of ['h1', '#edge h2', '#dusk .last h2', '#setup', '#install h3', '#hero-dl']) { const l = p.locator(s).first(); await l.scrollIntoViewIfNeeded(); assert.ok(await l.isVisible(), `${name}: ${s}`); }
   assert.deepEqual(p.err, [], name); await p.context().close(); console.log(name, 'ok');
 }
 { // if the script never arrives, the page falls back to plain, readable text
-  const p = await b.newPage(); await p.route('**/site.js', r => r.abort()); await p.goto(home); await p.waitForTimeout(500);
+  const p = await b.newPage(); await p.route('**/site.js*', r => r.abort()); await p.goto(home); await p.waitForTimeout(500);
   assert.equal(await p.locator('#top .g').evaluate(e => getComputedStyle(e).opacity + getComputedStyle(e.firstElementChild || e).opacity), '11'); assert.ok(!await p.evaluate(() => document.documentElement.classList.contains('js'))); console.log('script missing ok');
 }
 await b.close(); web.close();

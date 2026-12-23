@@ -20,20 +20,21 @@
 <link rel="preload" href="site/fonts/hanken.woff2" as="font" type="font/woff2" crossorigin>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Mind Reader","applicationCategory":"UtilitiesApplication","operatingSystem":"macOS 14 or later, Apple silicon","url":"https://leonardoeloi.github.io/mind-reader/","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
 <script>document.documentElement.classList.add("js")</script>
-<link rel="stylesheet" href="site/style.css">
+<link rel="stylesheet" href="site/style.css?2">
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
 <div class="lamp" id="lamp" aria-hidden="true"><i class="halo"></i><i class="bar-l"></i><kbd class="kc" id="tip">Tab</kbd></div>
 <canvas id="air" aria-hidden="true"></canvas>
-<div class="nav"><nav class="bar" aria-label="Main"><a class="brand" href="#top"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Mind Reader</a><a href="#context">Context</a><a href="#rewrite">Rewrite</a><a href="#privacy">Privacy</a><a href="#questions">Questions</a><a class="btn" id="nav-dl" href="https://github.com/leonardoeloi/mind-reader/releases/download/v0.1.203/MindReader-0.1.203.dmg">Download</a></nav></div>
+<div class="nav"><nav class="bar" aria-label="Main"><a class="brand" href="#top"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Mind Reader <span class="tally" aria-hidden="true">0</span></a><a href="#context">Context</a><a href="#rewrite">Rewrite</a><a href="#privacy">Privacy</a><a href="#questions">Questions</a><a class="btn" id="nav-dl" href="https://github.com/leonardoeloi/mind-reader/releases/download/v0.1.203/MindReader-0.1.203.dmg">Download</a></nav></div>
 
+<button class="pen" id="pen" type="button" aria-describedby="pen-h"><span class="pk"><kbd class="kc">Tab</kbd><b>Write the page with</b></span><span class="pa"><kbd class="kc">`</kbd>all of it</span><span class="pe"><kbd class="kc">esc</kbd>stop</span></button><span class="vh" id="pen-h">While this is on, Tab writes the next words of the page. Escape gives Tab back.</span>
 <main id="main">
 <header class="stage" id="top">
   <canvas id="plain" aria-hidden="true"></canvas>
   <h1 class="g">Your Mac knows how <br>that sentence ends.</h1>
   <p class="sub">Autocomplete for Mail, Slack, your browser and most other Mac apps.</p>
-  <div class="mac lit" id="mac"><i class="glass" aria-hidden="true"></i><div class="menu" aria-hidden="true"><b>Mail</b><span>File</span><span>Edit</span><span>View</span><span>Message</span><span class="mini"><i></i><i></i><i></i><i></i></span><span class="tally" id="tally">0</span><span><b>Fri</b> 14:20</span></div><i class="notch" aria-hidden="true"></i>
+  <div class="mac lit" id="mac"><i class="glass" aria-hidden="true"></i><div class="menu" aria-hidden="true"><b>Mail</b><span>File</span><span>Edit</span><span>View</span><span>Message</span><span class="mini"><i></i><i></i><i></i><i></i></span><span class="tally" id="tally">0</span><span id="clock"><b>Fri</b> 14:20</span></div><i class="notch" aria-hidden="true"></i>
   <div class="composer lit demo" id="demo">
     <div class="doc"><div class="field"><div data-mirror aria-hidden="true"></div><textarea rows="1" spellcheck="false" autocomplete="off" autocapitalize="sentences" aria-label="Try Mind Reader. While grey text shows, Tab keeps the next word, the backtick key keeps all of it and Escape hides it." placeholder="Type “Thanks for” or “Can we”"></textarea></div></div>
     <div class="ks"><button type="button" data-key="tab"><kbd class="kc">Tab</kbd>Keep a word</button><button type="button" data-key="all"><kbd class="kc">`</kbd>Keep all of it</button><button type="button" data-key="esc"><kbd class="kc">esc</kbd>Hide it</button><span class="try" aria-hidden="true">Try the keys</span>
@@ -45,7 +46,7 @@
 
 <section class="pin" id="say"><div class="stick w"><p class="state" id="state">Most of what you type, you have typed before. Keep the next words with one key. Or keep typing, and they make way.</p></div></section>
 
-<section class="w" id="context"><h2 class="g">Better guesses <br>come from context</h2>
+<section class="w" id="context"><h2 class="g" data-cut="2">Better guesses <br>come from context</h2>
   <p class="sub">Mind Reader can take in the conversation around a sentence and the way you usually write. Each source has its own switch.</p>
   <div class="two">
     <div class="scene lit" id="desk">
@@ -65,33 +66,40 @@
   </div>
 </section>
 
-<section class="w" id="length"><h2 class="g">A nudge, or most <br>of the sentence</h2>
+<section class="w" id="length"><h2 class="g" data-cut="2">A nudge, or most <br>of the sentence</h2>
   <div class="lens"><p class="big" id="big">Let me know if you have any questions or if anything is unclear before Friday.</p>
     <div class="slide"><input id="len" type="range" min="1" max="5" step="1" value="3" aria-label="Suggestion length"><div class="rail" aria-hidden="true"></div><div class="grip" aria-hidden="true"><span class="try">Drag me</span></div></div>
     <p class="lb"><b id="lname">Long</b><span id="lsize">4 to 7 words</span></p></div>
 </section>
 
-<section class="w" id="rewrite"><h2 class="g">Select it, <br>say it better</h2>
+<section class="w" id="rewrite"><h2 class="g" data-cut="2">Select it, <br>say it better</h2>
   <p class="sub">Press <kbd class="kc">⌥⌘K</kbd> on any selected text. Seven rewrites, made on your Mac. You see the result before it replaces anything.</p>
   <p class="was"><span id="was">hey can u send me the report by tmrw, its kinda urgent</span></p><div class="seg" id="seg" role="radiogroup" aria-label="Rewrite"></div><p class="rw" id="rw">Hey, could you send me the report by tomorrow? It’s fairly urgent.</p>
 </section>
 
-<section class="w" id="quiet"><h2 class="g">It stays out <br>of the way</h2><div class="tiles" id="tiles">
-  <div class="lit t7"><div class="v match" aria-hidden="true"><span style="font:600 clamp(26px,3.2vw,42px)/1.25 Schibsted">See you at <i data-dock>the station</i></span><span style="font:400 clamp(20px,2.2vw,28px)/1.3 Georgia,serif">I have attached <i>the signed copy</i></span><span style="font:500 clamp(13px,1.4vw,17px)/1.4 Plex">git commit -m "fix <i>the login test"</i></span></div><h3>Looks like your text</h3><p>Same size and typeface as the field you’re in. Until you accept, nothing is added to your document or undo history.</p></div>
-  <div class="lit t5"><div class="v combo" aria-hidden="true"><kbd class="kc">⌃</kbd><kbd class="kc">⌥</kbd><kbd class="kc">⌘</kbd><kbd class="kc">L</kbd><u data-dock></u></div><h3>Pause it anywhere</h3><p>In one app, on one site or for a while. <span class="vh">Control Option Command L</span><span aria-hidden="true">⌃⌥⌘L</span> switches it off everywhere.</p></div>
-  <div class="lit t5"><div class="v tone" aria-hidden="true"><span>sounds good, see u at 3</span><span>That works for me. See you at three o’clock.<u data-dock></u></span></div><h3>A tone for each app</h3><p>Short and lowercase in Slack, complete sentences in Mail. You write the instructions.</p></div>
-  <div class="lit t7"><div class="v langs" aria-hidden="true"><div><span>See you <i>tomorrow</i></span><span>Até <i>amanhã</i></span><span>À <i>demain</i></span><span>Hasta <i>mañana</i></span><span>Bis <i>morgen</i></span><span>See you <i>tomorrow</i></span></div><u data-dock></u></div><h3>Eleven languages</h3><p>English, Portuguese, Spanish, French, Italian, German, Dutch, Catalan, Galician, Romanian and Polish. Tell it which ones you use.</p></div>
-  <div class="lit t7"><div class="v bars" aria-hidden="true"><i style="--h:18%;--i:0"></i><i style="--h:26%;--i:1"></i><i style="--h:22%;--i:2"></i><i style="--h:34%;--i:3"></i><i style="--h:30%;--i:4"></i><i style="--h:46%;--i:5"></i><i style="--h:38%;--i:6"></i><i style="--h:52%;--i:7"></i><i style="--h:48%;--i:8"></i><i style="--h:64%;--i:9"></i><i style="--h:58%;--i:10"></i><i style="--h:72%;--i:11"></i><i style="--h:66%;--i:12"></i><i style="--h:84%;--i:13"></i><i style="--h:78%;--i:14"></i><i style="--h:96%;--i:15"></i><u data-dock></u></div><h3>Keeps score, privately</h3><p>Words completed, time saved and your streak, stored on your Mac. Export them as a CSV file.</p></div>
-  <div class="lit t5"><div class="v subs" aria-hidden="true"><span>teh<b>the</b></span><span>:coffee:<b>☕️</b></span><span>/sig<b>Best, Ana</b></span><u data-dock></u></div><h3>Extras you can try</h3><p>Autocorrect, :emoji: names and /shortcuts for text you repeat. All off until you want them.</p></div>
-</div></section>
+<section class="w" id="quiet"><h2 class="g" data-cut="3">It stays out <br>of the way</h2></section>
+<section class="pin" id="apps"><div class="stick"><div class="w stagew">
+  <div class="win lit" id="win" aria-hidden="true"><div class="wbar"><i></i><i></i><i></i><b id="wname">Mail</b><span class="mini"><i></i><i></i><i></i><i></i></span><span class="tally">0</span></div>
+    <p class="line" id="line">Thanks for getting back to me so quickly.</p>
+    <div class="combo"><kbd class="kc">⌃</kbd><kbd class="kc">⌥</kbd><kbd class="kc">⌘</kbd><kbd class="kc">L</kbd></div>
+    <div class="bars"><i style="--h:18%;--i:0"></i><i style="--h:26%;--i:1"></i><i style="--h:22%;--i:2"></i><i style="--h:34%;--i:3"></i><i style="--h:30%;--i:4"></i><i style="--h:46%;--i:5"></i><i style="--h:38%;--i:6"></i><i style="--h:52%;--i:7"></i><i style="--h:48%;--i:8"></i><i style="--h:64%;--i:9"></i><i style="--h:58%;--i:10"></i><i style="--h:72%;--i:11"></i><i style="--h:66%;--i:12"></i><i style="--h:84%;--i:13"></i><i style="--h:78%;--i:14"></i><i style="--h:96%;--i:15"></i></div></div>
+  <ol class="caps" id="caps">
+    <li><h3>Looks like your text</h3><p>Same size and typeface as the field you’re in. Until you accept, nothing is added to your document or undo history.</p></li>
+    <li><h3>A tone for each app</h3><p>Short and lowercase in Slack, complete sentences in Mail. You write the instructions.</p></li>
+    <li><h3>Eleven languages</h3><p>English, Portuguese, Spanish, French, Italian, German, Dutch, Catalan, Galician, Romanian and Polish. Tell it which ones you use.</p></li>
+    <li><h3>Extras you can try</h3><p>Autocorrect, :emoji: names and /shortcuts for text you repeat. All off until you want them.</p></li>
+    <li><h3>Pause it anywhere</h3><p>In one app, on one site or for a while. <span class="vh">Control Option Command L</span><span aria-hidden="true">⌃⌥⌘L</span> switches it off everywhere.</p></li>
+    <li><h3>Keeps score, privately</h3><p>Words completed, time saved and your streak, stored on your Mac. Export them as a CSV file.</p></li>
+  </ol>
+</div></div></section>
 
-<section class="pin" id="edge"><span class="anchor" id="privacy"></span><div class="stick"><div class="wall" id="wall" aria-hidden="true"><i class="notch"></i><i class="deck"></i></div><canvas id="metal" aria-hidden="true"></canvas><div class="w hold"><h2 class="g">What you write <br>stops at the edge <br>of your Mac</h2></div></div></section>
+<section class="pin" id="edge"><span class="anchor" id="privacy"></span><div class="stick"><div class="wall" id="wall" aria-hidden="true"><i class="notch"></i><i class="deck"></i></div><canvas id="metal" aria-hidden="true"></canvas><div class="mine" id="mine" aria-hidden="true"><p></p><small></small><span class="try">Give it a push</span></div><div class="w hold"><h2 class="g" data-cut="3">What you write <br>stops at the edge <br>of your Mac</h2></div></div></section>
 
 <section class="w" id="ledger"><div class="led"><div><h3>Stays on your Mac</h3><ul><li>What you type and what you copy</li><li>Text read from your screen<span>The picture is thrown away as soon as it has been read.</span></li><li>Phrases and words it learned from you<span>Clear them whenever you like.</span></li><li>The language model<span>A file on your disk. There is no account.</span></li></ul></div>
   <div><h3>Goes online</h3><ul><li>Checking for updates and licences</li><li>Downloading a model</li><li>Feedback you choose to send</li><li>A usage report, only if you turn it on<span>App names, timings, counts and settings, under a random ID. Never your text.</span></li></ul></div></div></section>
 
 <section class="pin" id="dusk"><div class="stick"><canvas id="moon" aria-hidden="true"></canvas>
-  <div class="w last"><h2 class="g">Stop typing <br>the predictable part</h2><p class="sub">Everything is unlocked and free to use. A subscription for €1.60 a month or €11.30 a year, plus local tax, supports the work.</p><a class="btn" id="final-dl" href="https://github.com/leonardoeloi/mind-reader/releases/download/v0.1.203/MindReader-0.1.203.dmg"><span>Download</span><span class="gh">for Mac</span></a></div>
+  <div class="w last"><h2 class="g" id="score">Stop typing <br>the predictable part</h2><p class="sub"><span id="tale"></span>Everything is unlocked and free to use. A subscription for €1.60 a month or €11.30 a year, plus local tax, supports the work.</p><a class="btn" id="final-dl" href="https://github.com/leonardoeloi/mind-reader/releases/download/v0.1.203/MindReader-0.1.203.dmg"><span>Download</span><span class="gh">for Mac</span></a></div>
   <div class="flood" id="flood"><h2 id="setup">Set up once, <br>then just type</h2></div></div></section>
 
 <div class="day" id="day">
@@ -111,7 +119,7 @@
   <details name="faq"><summary>Why isn’t it in the App Store?</summary><p>Apps there run in a sandbox that doesn’t allow the Accessibility features Mind Reader depends on. It is signed and notarized by Apple instead, and tells you in the menu bar when there is an update.</p></details>
   <details name="faq"><summary>How do I remove it?</summary><p>Uninstall, under General in its settings, moves the app to the Trash. Models and learned phrases stay in a folder called com.leonardoeloi.mindreader, in Application Support. Delete it to remove those too.</p></details>
 </div></section>
-<footer class="w"><span>Mind Reader, by Leonardo Eloi. Signed and notarized by Apple.</span><a id="foot-releases" href="https://github.com/leonardoeloi/mind-reader/releases">All releases</a></footer>
+<footer class="w"><span>Mind Reader, by Leonardo Eloi. Signed and notarized by Apple. <span id="hour"></span></span><a id="foot-releases" href="https://github.com/leonardoeloi/mind-reader/releases">All releases</a></footer>
 </div>
 </main>
 
@@ -127,6 +135,6 @@
     ["ver", "ver-hero"].forEach(function (id) { document.getElementById(id).textContent = v; });
   }).catch(function () {});
 </script>
-<script src="site/predict.js" defer></script><script src="site/demo.js" defer></script><script src="site/site.js" defer onerror="document.documentElement.classList.remove('js')"></script>
+<script src="site/predict.js?2" defer></script><script src="site/demo.js?2" defer></script><script src="site/site.js?2" defer onerror="document.documentElement.classList.remove('js')"></script>
 </body>
 </html>

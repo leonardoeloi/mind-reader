@@ -8,9 +8,11 @@
 
   window.MRDemo = function (root, opt) {
     var ta = root.querySelector("textarea"), mirror = root.querySelector("[data-mirror]");
-    mirror.innerHTML = '<span class="m-t"></span><span class="m-h"></span><span class="m-c"></span><span class="m-g"></span>\u200b';
+    mirror.innerHTML = '<span class="m-t"></span><span class="m-h"></span><span class="m-c"></span><span class="m-g"></span>\u200b<span class="m-n"><kbd class="kc">Tab</kbd>takes it down the page</span>';
+    // A screen reader hears what the grey text shows: the mirror is hidden from it, and a script’s edits to a field are not read out.
+    var aloud = document.createElement("span"), hear = 0; aloud.className = "vh"; aloud.setAttribute("role", "status"); root.appendChild(aloud);
     var t = mirror.children[0], h = mirror.children[1], g = mirror.children[3];
-    var ghost = "", fresh = "", hushed = false, manual = false, run = 0, seen = false;
+    var ghost = "", fresh = "", hushed = false, manual = false, run = 0, seen = false, ready = false, rest = 0, said = "", wrote = false, touched = false;
 
     function render() {
       // `fresh` is the piece just accepted, kept apart so a page can highlight it.
@@ -18,8 +20,16 @@
       t.textContent = ta.value.slice(0, ta.value.length - fresh.length); g.textContent = ghost;
       if (h.textContent !== fresh || press.now) { h.textContent = fresh; h.classList.remove("hit"); if (fresh) { void h.offsetWidth; h.classList.add("hit"); } }
       root.classList.toggle("has-ghost", !!ghost);
+      // A finished sentence rests for a moment, and then Tab carries it down the page. Escape says no,
+      // and whoever only passes through the field with Tab is never asked.
+      var done = wrote && manual && !ghost && !hushed && ta.value.trim().length > 3 && ta.selectionStart === ta.value.length;
+      if (done !== !!said || (done && said !== ta.value)) {
+        said = done ? ta.value : ""; clearTimeout(rest); offer(done && !!press.now); if (done && !ready) rest = setTimeout(offer, 400, true);
+      }
+      clearTimeout(hear); if (manual) hear = setTimeout(function () { aloud.textContent = (fresh ? fresh.trim() + ". " : "") + (ghost ? "Suggestion: " + ghost.trim() : ready ? "Tab takes it down the page." : ""); }, 600);
       if (opt.onchange) opt.onchange(ta.value, ghost);
     }
+    function offer(on) { ready = on; root.classList.toggle("ready", on); }
     function think() {
       var end = ta.selectionStart === ta.value.length || document.activeElement !== ta;
       ghost = hushed || !end ? "" : Predict.suggest(ta.value, opt.max ? opt.max() : 7);
@@ -33,31 +43,33 @@
     function press(k) {
       flash(k);
       if (k === "esc") { hushed = true; ghost = ""; return render(); }
-      if (!ghost) return;
+      if (!ghost) { if (ready && opt.onnext) opt.onnext(); return; }
       fresh = k === "all" ? ghost : Predict.nextWord(ghost);
-      ta.value += fresh; if (opt.onaccept) opt.onaccept(fresh.trim().split(/\s+/).length);
+      ta.value += fresh; if (opt.onaccept) opt.onaccept(fresh.trim());
       ta.selectionStart = ta.selectionEnd = ta.value.length;
       hushed = false; press.now = true; think(); press.now = false;
     }
-    function takeOver() { if (manual) return; manual = true; run++; root.classList.add("manual"); }
+    function takeOver() { if (manual) return; manual = true; run++; root.classList.add("manual"); if (opt.ontake) opt.ontake(); }
 
+    root.addEventListener("pointerdown", function () { touched = true; setTimeout(function () { touched = false; }, 400); });
     ta.addEventListener("focus", function () {
+      wrote = touched;
       if (!manual) { takeOver(); ta.value = ""; }
       hushed = false; think();
     });
-    ta.addEventListener("input", function () { takeOver(); hushed = false; think(); });
+    ta.addEventListener("input", function () { wrote = true; takeOver(); hushed = false; think(); });
     ["click", "keyup"].forEach(function (e) { ta.addEventListener(e, function (ev) {
       if (ev.key === "Escape") return;
       think();
     }); });
     ta.addEventListener("keydown", function (e) {
-      if (!ghost || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+      if (!(ghost || ready) || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
       var k = e.key === "Tab" && !e.shiftKey ? "tab" : e.key === "`" || e.code === "Backquote" ? "all" : e.key === "Escape" ? "esc" : "";
-      if (k) { e.preventDefault(); press(k); }
+      if (k && (ghost || k !== "all")) { e.preventDefault(); press(k); }
     });
     (opt.keys || root).querySelectorAll("[data-key]").forEach(function (b) {
       b.addEventListener("pointerdown", function (e) { e.preventDefault(); });
-      b.addEventListener("click", function () { takeOver(); var k = b.dataset.key; if (ghost || k === "esc") return press(k);
+      b.addEventListener("click", function () { wrote = true; takeOver(); var k = b.dataset.key; if (ghost || ready || k === "esc") return press(k);
         flash(k); hushed = false; think(); if (!ghost) { ta.value = "Thanks for"; think(); }   // a key always has something to do
       });
     });
@@ -79,7 +91,7 @@
     render();
     return {
       think: think, press: press, still: still,
-      isManual: function () { return manual; },
+      isManual: function () { return manual; }, text: function () { return ta.value; },
       set: function (v) { takeOver(); ta.value = v; hushed = false; ta.focus({ preventScroll: true }); ta.selectionStart = ta.selectionEnd = v.length; think(); },
       play: function (script) {
         if (manual) return think();
@@ -91,10 +103,6 @@
 
   /* Sample material for the two illustrations. Real suggestions come from the model and vary. */
   window.MRSample = {
-    context: function (s) {
-      return (s.words ? "from Humberto Delgado " : "") + (s.screen ? "at 14:20 on Friday." : "when you get in.") +
-        (s.copied ? " I'll be at door 4, arrivals." : "") + (s.style ? " Can't wait!" : "");
-    },
     before: "hey can u send me the report by tmrw, its kinda urgent",
     rewrites: [
       ["Improve", "Hey, could you send me the report by tomorrow? It's fairly urgent."],
