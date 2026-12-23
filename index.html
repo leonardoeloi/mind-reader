@@ -1,802 +1,132 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Mind Reader: local autocomplete for every Mac app</title>
-<meta name="description" content="Mind Reader writes the predictable part for you. Inline, on-device autocomplete for every text field on macOS. Private, free, native Swift." />
-
-<meta property="og:title" content="Mind Reader: it finishes the sentence you were going to type" />
-<meta property="og:description" content="Inline, on-device autocomplete for every text field on macOS. Private by design. Free." />
-<meta property="og:type" content="website" />
-<meta property="og:url" content="https://leonardoeloi.github.io/mind-reader/" />
-<meta property="og:image" content="https://leonardoeloi.github.io/mind-reader/mindreader-icon@2x.png" />
-<meta property="og:image:width" content="1024" />
-<meta property="og:image:height" content="1024" />
-<meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="Mind Reader: it finishes the sentence you were going to type" />
-<meta name="twitter:description" content="Inline, on-device autocomplete for every text field on macOS. Private by design. Free." />
-<meta name="twitter:image" content="https://leonardoeloi.github.io/mind-reader/mindreader-icon@2x.png" />
-
-<link rel="icon" type="image/png" href="mindreader-icon.png" />
-<link rel="apple-touch-icon" href="mindreader-icon.png" />
-
-<!-- No-flash theme: resolve dark/light before first paint. -->
-<script>
-  (function(){try{
-    var t=localStorage.getItem("mr-theme");
-    if(t!=="light"&&t!=="dark"){t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";}
-    document.documentElement.setAttribute("data-theme",t);
-  }catch(e){document.documentElement.setAttribute("data-theme","dark");}})();
-</script>
-
-<!-- Type: Schibsted Grotesk (sharp editorial display) + Hanken Grotesk (humanist body) + IBM Plex Mono.
-     No default serif, no Inter — a characterful grotesk pairing carried across both themes. -->
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800;900&family=Hanken+Grotesk:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
-<!-- Icons: Phosphor (library glyphs, not hand-rolled SVG). -->
-<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css" />
-<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/thin/style.css" />
-
-<style>
-  /* ============ THEME TOKENS ============ */
-  /* Dark = the lit, near-black world (direction C). Light = the warm paper editorial (direction A). */
-  :root, [data-theme="dark"]{
-    --bg:#0a0a0b; --bg-2:#0f0f12; --surface:#18181c; --raised:#202025;
-    --fg:#f4f3ef; --fg-2:#c9c8c3; --muted:#94938e; --faint:#7a7980;
-    --line:rgba(244,243,239,.09); --line-2:rgba(244,243,239,.17);
-    /* confidence ramp: brightest (high confidence) -> toward the background */
-    --g0:#f4f3ef; --g1:#b7b6b1; --g2:#8c8b88; --g3:#626166; --g4:#45444a;
-    --ghost:#8c8b88;
-    --btn-bg:#f4f3ef; --btn-fg:#0a0a0b; --btn-hover:#ffffff;
-    --accent:#0a84ff; --accent-text:#4ca0ff; --accent-weak:rgba(10,132,255,.20); --accent-weak-2:rgba(10,132,255,.12);
-    --mark-bg:#000000; --mark-caret:#f4f3ef;
-    --kbd-bg:#000000;
-    --nav-bg:rgba(10,10,11,.66);
-    --glow-1:rgba(244,243,239,.13); --glow-2:rgba(244,243,239,.045); --glow-3:rgba(244,243,239,.04);
-    --vignette:rgba(0,0,0,.55);
-    --demo-a:#202025; --demo-b:#131316;
-    --demo-shadow:0 44px 100px -34px rgba(0,0,0,.86), 0 2px 0 rgba(244,243,239,.05) inset;
-    --chip-shadow:0 6px 18px rgba(0,0,0,.5);
-    --sel-bg:#f4f3ef; --sel-fg:#0a0a0b;
-    --hover-tint:rgba(244,243,239,.035);
-    color-scheme:dark;
-  }
-  [data-theme="light"]{
-    --bg:#F4F2ED; --bg-2:#FBFAF7; --surface:#FBFAF7; --raised:#ffffff;
-    --fg:#15130F; --fg-2:#403D37; --muted:#6B6862; --faint:#6f6c65;
-    --line:#DCD8CF; --line-2:#C7C2B6;
-    --g0:#15130F; --g1:#4A4742; --g2:#716d64; --g3:#B4B0A6; --g4:#DAD6CC;
-    --ghost:#6b675e;
-    --btn-bg:#0B0A08; --btn-fg:#F4F2ED; --btn-hover:#000000;
-    --accent:#0a84ff; --accent-text:#0a6bdb; --accent-weak:rgba(10,132,255,.16); --accent-weak-2:rgba(10,132,255,.09);
-    --mark-bg:#0B0A08; --mark-caret:#ffffff;
-    --kbd-bg:#FBFAF7;
-    --nav-bg:rgba(244,242,237,.74);
-    --glow-1:rgba(255,255,255,.9); --glow-2:rgba(255,255,255,.25); --glow-3:rgba(255,251,242,.5);
-    --vignette:rgba(120,108,88,.05);
-    --demo-a:#FFFFFF; --demo-b:#F2EFE8;
-    --demo-shadow:0 34px 80px -36px rgba(60,52,40,.42), 0 1px 0 rgba(255,255,255,.7) inset;
-    --chip-shadow:0 6px 16px rgba(60,52,40,.12);
-    --sel-bg:#0B0A08; --sel-fg:#F4F2ED;
-    --hover-tint:rgba(21,19,15,.025);
-    color-scheme:light;
-  }
-
-  *{box-sizing:border-box;margin:0;padding:0}
-  html{scroll-behavior:smooth}
-  :root{
-    --maxw:1200px;
-    --disp:"Schibsted Grotesk",system-ui,sans-serif;
-    --body:"Hanken Grotesk",-apple-system,BlinkMacSystemFont,sans-serif;
-    --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,monospace;
-    --ease:cubic-bezier(.2,.7,.2,1);
-  }
-  body{
-    font-family:var(--body);background:var(--bg);color:var(--fg);
-    line-height:1.6;font-size:17px;font-weight:400;letter-spacing:-.005em;
-    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
-    overflow-x:hidden;position:relative;min-height:100vh;
-  }
-  /* Smooth, deliberate transition only after first paint (set by JS) — never on initial theme resolve. */
-  html.tr body, html.tr nav, html.tr .demo, html.tr .pic-chip, html.tr .cap,
-  html.tr .spec-note, html.tr .btn, html.tr kbd, html.tr .tag, html.tr .mark,
-  html.tr .codeblock{transition:background-color .42s var(--ease),color .42s var(--ease),border-color .42s var(--ease),box-shadow .42s var(--ease)}
-  a{color:inherit;text-decoration:none}
-  ::selection{background:var(--sel-bg);color:var(--sel-fg)}
-  code{font-family:var(--mono);font-size:.86em}
-  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 clamp(20px,4vw,40px)}
-  h1,h2,h3,h4{font-family:var(--disp);font-weight:800;letter-spacing:-.025em;line-height:1.04}
-  .mono{font-family:var(--mono);font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:500}
-  /* visible keyboard focus, legible on both themes */
-  a:focus-visible,.btn:focus-visible,.theme-toggle:focus-visible,.faq-q:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
-
-  /* ============ ATMOSPHERE — the single desk-lamp light (direction C), reinterpreted per theme ============ */
-  .atmos{position:fixed;inset:0;z-index:0;pointer-events:none}
-  .atmos .glow{position:absolute;inset:0;
-    background:
-      radial-gradient(120% 80% at 20% -10%, var(--glow-1) 0%, var(--glow-2) 26%, transparent 56%),
-      radial-gradient(70% 55% at 82% 4%, var(--glow-3) 0%, transparent 50%);
-    animation:breathe 11s var(--ease) infinite}
-  .atmos .vign{position:absolute;inset:0;
-    background:radial-gradient(150% 120% at 50% 24%, transparent 42%, var(--vignette) 100%)}
-  @keyframes breathe{0%,100%{opacity:.85;transform:translate3d(0,0,0)}50%{opacity:1;transform:translate3d(0,-1.2%,0)}}
-  body>*:not(.atmos){position:relative;z-index:1}
-
-  /* ============ LOGO MARK (rebuilt from the logo: squircle + caret + 3 confidence pips, alive) ============ */
-  /* Canonical mark = the app icon: caret + 3 fading "ghost word" pills (decreasing width + value). */
-  .mark{width:30px;height:30px;border-radius:9px;background:var(--mark-bg);
-    display:inline-flex;align-items:center;justify-content:center;gap:2.6px;flex-shrink:0;
-    box-shadow:0 1px 0 rgba(255,255,255,.06) inset, var(--chip-shadow)}
-  .mark .caret{width:2.55px;height:13px;border-radius:2.6px;background:var(--mark-caret);flex-shrink:0}
-  .mark .pip{width:4px;height:4px;border-radius:100px;background:var(--mark-caret);flex-shrink:0;animation:pip-fade 3.4s var(--ease) infinite}
-  .mark .pip.a{animation-delay:0s}
-  .mark .pip.b{background:var(--g2);animation-delay:.32s}
-  .mark .pip.c{background:var(--g3);animation-delay:.64s}
-  @keyframes pip-fade{0%,72%,100%{opacity:1}82%{opacity:.28}}
-  /* large animated brand mark (showcase) — blinking caret + cascading fading pills */
-  .mark-xl{width:74px;height:74px;border-radius:20px;gap:4px}
-  .mark-xl .caret{width:5.5px;height:16px;border-radius:3px;animation:caret 1.08s steps(1) infinite}
-  .mark-xl .pip{height:10px;border-radius:5px;animation:pip-cascade 2.6s var(--ease) infinite}
-  .mark-xl .pip.a{width:22px;animation-delay:0s}
-  .mark-xl .pip.b{width:16px;animation-delay:.22s}
-  .mark-xl .pip.c{width:9px;animation-delay:.44s}
-  @keyframes pip-cascade{0%,52%,100%{opacity:1;transform:scaleX(1)}66%{opacity:.3;transform:scaleX(.82)}}
-
-  /* ============ BUTTONS ============ */
-  .btn{display:inline-flex;align-items:center;gap:9px;font-family:var(--disp);font-weight:600;
-    font-size:.95rem;letter-spacing:-.01em;padding:13px 21px;cursor:pointer;border:1px solid transparent;border-radius:11px;
-    transition:transform .15s var(--ease),box-shadow .25s,background .2s,color .2s,border-color .2s}
-  .btn i{font-size:1.18em}
-  .btn-primary{background:var(--btn-bg);color:var(--btn-fg);box-shadow:0 10px 30px -14px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.18) inset}
-  .btn-primary:hover{background:var(--btn-hover);transform:translateY(-2px);box-shadow:0 16px 38px -14px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.22) inset}
-  .btn-primary:active{transform:translateY(0)}
-  .btn-ghost{background:transparent;color:var(--fg);border-color:var(--line-2)}
-  .btn-ghost:hover{border-color:var(--fg);transform:translateY(-2px)}
-  .nav .btn{padding:9px 15px;font-size:.88rem;border-radius:9px}
-
-  /* ============ NAV ============ */
-  nav{position:sticky;top:0;z-index:100;background:transparent;border-bottom:1px solid transparent;
-    transition:border-color .3s,background .3s}
-  nav.scrolled{border-bottom:1px solid var(--line);background:var(--nav-bg);
-    backdrop-filter:saturate(150%) blur(12px);-webkit-backdrop-filter:saturate(150%) blur(12px)}
-  .nav-inner{display:flex;align-items:center;justify-content:space-between;height:66px;max-width:var(--maxw);margin:0 auto;padding:0 clamp(20px,4vw,40px);gap:18px}
-  .brand{display:flex;align-items:center;gap:11px;font-family:var(--disp);font-weight:700;font-size:1.02rem;letter-spacing:-.02em}
-  .nav-links{display:flex;align-items:center;gap:28px}
-  .nav-links a.link{font-size:.92rem;color:var(--muted);font-weight:500;transition:color .2s}
-  .nav-links a.link:hover{color:var(--fg)}
-  .nav-folio{display:none}
-  @media(min-width:980px){.nav-folio{display:inline-block}}
-  @media(max-width:780px){.nav-links .link{display:none}}
-  .theme-toggle{width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;
-    border:1px solid var(--line-2);border-radius:9px;background:transparent;color:var(--fg-2);cursor:pointer;
-    font-size:1.12rem;transition:color .2s,border-color .2s,transform .2s}
-  .theme-toggle:hover{color:var(--fg);border-color:var(--fg);transform:translateY(-1px)}
-  .theme-toggle .ph-sun{display:none}
-  [data-theme="light"] .theme-toggle .ph-sun{display:inline}
-  [data-theme="light"] .theme-toggle .ph-moon{display:none}
-
-  /* ============ HERO ============ */
-  .hero{padding:clamp(48px,6vw,96px) 0 clamp(40px,5vw,68px)}
-  .hero-grid{display:grid;grid-template-columns:1fr;gap:clamp(38px,5vw,60px);align-items:stretch}
-  @media(min-width:980px){.hero-grid{grid-template-columns:minmax(0,1.32fr) minmax(0,1fr)}}
-  .tag{display:inline-flex;align-items:center;gap:9px;font-size:.74rem;align-self:flex-start;
-    font-family:var(--mono);letter-spacing:.13em;text-transform:uppercase;color:var(--muted);font-weight:500;
-    padding:6px 13px 6px 11px;border:1px solid var(--line-2);border-radius:100px;background:var(--surface);margin-bottom:26px}
-  .tag .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--accent-weak);animation:pulse 2.6s var(--ease) infinite}
-  @keyframes pulse{0%,100%{box-shadow:0 0 0 3px var(--accent-weak);opacity:1}50%{box-shadow:0 0 0 6px var(--accent-weak);opacity:.65}}
-  h1{font-size:clamp(2.55rem,6.2vw,4.9rem);max-width:14ch;font-weight:800;text-wrap:balance}
-  h1 .quiet{color:var(--g2);font-weight:700}
-  h1 .gh{color:var(--ghost);font-weight:600}
-  .lede{font-size:clamp(1.04rem,1.5vw,1.2rem);color:var(--fg-2);max-width:50ch;margin-top:26px;line-height:1.58}
-  .lede b{color:var(--fg);font-weight:600}
-  .hero-cta{display:flex;flex-wrap:wrap;align-items:center;gap:15px;margin-top:34px}
-  .req-note{font-size:.84rem;color:var(--muted);font-family:var(--mono);letter-spacing:.01em}
-  .req-note b{color:var(--fg-2);font-weight:500}
-  .hero-base{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;
-    margin-top:clamp(34px,5vw,52px);padding-top:18px;border-top:1px solid var(--line-2)}
-  .hero-base .meta{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
-  .hero-base .meta span{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
-  .hero-base .meta i{font-size:14px;color:var(--g2)}
-  .hero-base .fig{font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
-
-  /* live ghost-text demo — the actual mechanic, lit panel (direction C) */
-  .demo{position:relative;border-radius:17px;padding:0;overflow:hidden;display:flex;flex-direction:column;
-    background:linear-gradient(180deg,var(--demo-a),var(--demo-b));
-    border:1px solid var(--line-2);box-shadow:var(--demo-shadow)}
-  .demo::before{content:"";position:absolute;inset:0;border-radius:17px;pointer-events:none;
-    background:radial-gradient(120% 80% at 18% 0%, var(--glow-2), transparent 55%)}
-  .demo-bar{position:relative;display:flex;align-items:center;gap:13px;padding:13px 18px;border-bottom:1px solid var(--line);
-    font-family:var(--mono);font-size:.66rem;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
-  .demo-bar .lights{display:flex;gap:6px}
-  .demo-bar .lights i{width:10px;height:10px;border-radius:50%;background:var(--g4);border:1px solid var(--line-2)}
-  .demo-bar .live{margin-left:auto;display:inline-flex;align-items:center;gap:7px;color:var(--muted)}
-  .demo-bar .live .ppulse{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:blink 2.4s var(--ease) infinite}
-  @keyframes blink{0%,100%{opacity:1}50%{opacity:.28}}
-  .demo-body{position:relative;padding:28px 24px 22px;flex:1;display:flex;flex-direction:column}
-  .ms-line{font-size:clamp(1.06rem,2.3vw,1.42rem);line-height:1.6;min-height:3.1em;font-weight:500;letter-spacing:-.01em}
-  #demo-typed{color:var(--fg)}
-  #demo-ghost{color:var(--ghost);font-weight:400}
-  .caret{display:inline-block;width:2px;height:1.05em;background:var(--fg);vertical-align:-.16em;margin:0 1px;animation:caret 1.08s steps(1) infinite}
-  @keyframes caret{0%,100%{opacity:1}50%{opacity:0}}
-  .demo-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:auto;padding-top:16px;border-top:1px solid var(--line)}
-  .key-hint{display:inline-flex;align-items:center;gap:16px;flex-wrap:wrap;opacity:0;transform:translateY(3px);
-    transition:opacity .3s,transform .3s;font-size:.76rem;color:var(--muted);font-family:var(--mono)}
-  .key-hint .kh{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
-  .key-hint.show{opacity:1;transform:none}
-  .key-hint kbd{transition:background .14s var(--ease),color .14s var(--ease),border-color .14s var(--ease)}
-  .key-hint kbd.press{background:var(--fg);color:var(--bg);border-color:var(--fg)}
-  .demo-ramp{display:flex;align-items:center;gap:0}
-  .demo-ramp i{display:block;width:22px;height:7px}
-  .demo-ramp i:first-child{border-radius:3px 0 0 3px}.demo-ramp i:last-child{border-radius:0 3px 3px 0}
-  kbd{font-family:var(--mono);font-size:.7rem;color:var(--fg);background:var(--kbd-bg);
-    border:1px solid var(--line-2);border-bottom-width:2px;border-radius:6px;padding:3px 8px;letter-spacing:.03em}
-
-  /* ============ SECTIONS ============ */
-  section{padding:clamp(56px,7vw,92px) 0;position:relative}
-  .rule-top{border-top:1px solid var(--line)}
-  .head{max-width:48ch;margin-bottom:clamp(34px,4vw,50px)}
-  .head .mono{display:block;margin-bottom:14px}
-  .head h2{font-size:clamp(1.85rem,3.6vw,2.8rem);font-weight:800;letter-spacing:-.03em}
-  .head h2 .quiet{color:var(--g2)}
-  .head p{color:var(--fg-2);margin-top:14px;font-size:1.06rem;max-width:54ch}
-
-  /* PRINCIPLES — editorial rows with a lit icon chip (A composition + C light) */
-  .principles{display:flex;flex-direction:column;border-top:1px solid var(--line-2)}
-  .principle{display:grid;grid-template-columns:1fr;gap:16px;padding:clamp(26px,3vw,36px) 0;border-bottom:1px solid var(--line);align-items:start}
-  @media(min-width:760px){.principle{grid-template-columns:64px minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,3vw,42px)}}
-  .principle .folio{font-family:var(--mono);font-size:.8rem;color:var(--faint);font-weight:500;padding-top:6px}
-  .principle .ph-head{display:flex;flex-direction:column;gap:13px}
-  .pic-chip{width:44px;height:44px;border-radius:12px;background:var(--surface);border:1px solid var(--line-2);
-    display:flex;align-items:center;justify-content:center;color:var(--fg);font-size:1.35rem;box-shadow:var(--chip-shadow)}
-  .principle h3{font-size:clamp(1.3rem,2.2vw,1.72rem);font-weight:700;letter-spacing:-.02em;line-height:1.08}
-  .principle .pbody{color:var(--fg-2);font-size:1.04rem;max-width:50ch;padding-top:2px}
-  .principle .kic{display:inline-flex;align-items:center;gap:7px;margin-top:15px;font-family:var(--mono);font-size:.66rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
-  .principle .kic i{font-size:.66rem;color:var(--g2)}
-  .voice-ramp{display:flex;gap:3px;margin-top:16px;max-width:220px}
-  .voice-ramp i{height:7px;flex:1;border-radius:2px}
-
-  /* FEATURE INDEX — editorial rows with monochrome figures */
-  .fvA-rows{border-top:1px solid var(--line-2)}
-  .fvA-row{display:grid;grid-template-columns:46px minmax(0,1fr) 300px;gap:clamp(18px,2.4vw,32px);align-items:center;
-    padding:clamp(22px,2.4vw,30px) 0;border-bottom:1px solid var(--line);
-    transition:padding-left .35s var(--ease),background .35s var(--ease)}
-  .fvA-row:hover{padding-left:12px;background:linear-gradient(90deg,var(--hover-tint),transparent 60%)}
-  .fvA-row .no{font-family:var(--mono);font-size:.8rem;color:var(--faint);align-self:start;padding-top:4px;transition:color .25s}
-  .fvA-row:hover .no{color:var(--fg)}
-  .fvA-row h3{font-size:1.28rem;font-weight:700;letter-spacing:-.02em;margin-bottom:6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-  .fvA-row p{color:var(--fg-2);font-size:1rem;max-width:46ch}
-  .fvA-row p code{color:var(--fg);background:var(--surface);border:1px solid var(--line);padding:1px 6px;border-radius:5px}
-  .fvA-figwrap{width:300px}
-  .fvA-row .fv-fig{transition:transform .35s var(--ease),box-shadow .35s var(--ease)}
-  .fvA-row:hover .fv-fig{transform:translateY(-3px);box-shadow:var(--demo-shadow)}
-  @media(max-width:880px){
-    .fvA-row{grid-template-columns:40px 1fr;row-gap:14px}
-    .fvA-row .fvA-figwrap{grid-column:1/-1;width:100%;max-width:400px}
-  }
-  .fv-fig{position:relative;border:1px solid var(--line-2);border-radius:14px;background:var(--surface);box-shadow:var(--chip-shadow);
-    padding:14px 15px;overflow:hidden;display:flex;flex-direction:column;gap:10px;justify-content:center}
-  .fv-fig--lit{background:linear-gradient(180deg,var(--demo-a),var(--demo-b))}
-  .fv-fig-cap{font-family:var(--mono);font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
-  .fv-fig-cap i{color:var(--g2);font-size:.8rem}
-  .fv-win-bar{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding-bottom:9px;border-bottom:1px solid var(--line);margin-bottom:2px}
-  .fv-win-bar .dots{display:flex;gap:5px}
-  .fv-win-bar .dots i{width:8px;height:8px;border-radius:50%;background:var(--g4);border:1px solid var(--line-2)}
-  .fv-win-bar .live{margin-left:auto;display:inline-flex;align-items:center;gap:6px}
-  .fv-win-bar .live .pulse{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:blink 2.4s var(--ease) infinite}
-  .fv-field{font-size:1rem;line-height:1.5;font-weight:500;letter-spacing:-.01em}
-  .fv-overlay-tag{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border:1px dashed var(--line-2);border-radius:6px;padding:3px 8px;white-space:nowrap}
-  .fv-engine{display:flex;flex-direction:column;gap:7px}
-  .fv-engine-row{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--line-2);border-radius:9px;background:var(--bg-2)}
-  .fv-engine-row.sel{border-color:var(--accent);background:var(--accent-weak-2)}
-  .fv-engine-row>div{min-width:0}
-  .fv-engine-row .ico{width:24px;height:24px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:6px;background:var(--surface);border:1px solid var(--line-2);color:var(--fg);font-size:.95rem}
-  .fv-engine-row .nm{font-weight:600;font-size:.88rem;color:var(--fg);line-height:1.2;white-space:nowrap}
-  .fv-engine-row .sub{font-family:var(--mono);font-size:.58rem;color:var(--muted);letter-spacing:.03em;line-height:1.3;margin-top:2px;white-space:nowrap}
-  .fv-engine-row .check{margin-left:auto;color:var(--accent-text);font-size:.9rem;opacity:0}
-  .fv-engine-row.sel .check{opacity:1}
-  .fv-keys{display:flex;flex-direction:column;gap:8px}
-  .fv-keyline{display:flex;align-items:center;gap:10px}
-  .fv-keyline .lab{font-size:.88rem;color:var(--fg-2)}
-  .fv-keyline .lab b{color:var(--fg);font-weight:600}
-  .fv-accept-line{font-size:.96rem;font-weight:500;margin-top:3px}
-  .fv-chips{display:flex;flex-wrap:wrap;gap:6px}
-  .fv-chip{font-family:var(--mono);font-size:.7rem;letter-spacing:.01em;padding:4px 9px;border-radius:6px;background:var(--bg-2);border:1px solid var(--line-2);color:var(--fg-2);white-space:nowrap}
-  .fv-capture{display:flex;align-items:center;gap:8px;margin-top:3px;padding:8px 10px;border:1px dashed var(--line-2);border-radius:9px;font-size:.84rem;color:var(--fg-2)}
-  .fv-capture b{color:var(--fg);font-weight:600}
-  .fv-capture .add{margin-left:auto;font-family:var(--mono);font-size:.6rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line-2);border-radius:5px;padding:2px 6px;white-space:nowrap}
-  .fv-tabs{display:flex;gap:5px}
-  .fv-tab{flex:1;text-align:center;font-family:var(--mono);font-size:.64rem;letter-spacing:.06em;text-transform:uppercase;padding:7px 5px;border-radius:6px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--muted)}
-  .fv-tab.on{background:var(--accent);color:#fff;border-color:var(--accent)}
-  .fv-register{margin-top:4px;padding:9px 11px;border-left:2px solid var(--accent)}
-  .fv-register .reg-k{font-family:var(--mono);font-size:.56rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
-  .fv-register .reg-v{font-size:.88rem;color:var(--fg-2);margin-top:3px}
-  .fv-ctx{display:flex;flex-direction:column;gap:8px}
-  .fv-ctx-row{display:flex;align-items:center;gap:10px}
-  .fv-ctx-row .ico{width:20px;text-align:center;color:var(--g2);font-size:.9rem}
-  .fv-ctx-row .nm{font-size:.88rem;color:var(--fg-2);flex:1}
-  .fv-ctx-row .nm small{display:block;font-family:var(--mono);font-size:.54rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-  .fv-mini-switch{width:32px;height:18px;border-radius:100px;border:1px solid var(--line-2);background:var(--surface);position:relative;flex:none;display:inline-block}
-  .fv-mini-switch::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--muted);transition:left .2s var(--ease),background .2s}
-  .fv-mini-switch.on{background:var(--accent);border-color:var(--accent)}
-  .fv-mini-switch.on::after{left:16px;background:#fff}
-  .fv-monitors{display:flex;align-items:flex-end;gap:13px;padding:5px 2px 2px}
-  .fv-mon{position:relative;border:1px solid var(--line-2);border-radius:6px;background:var(--bg-2)}
-  .fv-mon.main{width:120px;height:76px}
-  .fv-mon.side{width:88px;height:56px}
-  .fv-mon .mon-field{position:absolute;left:10px;top:20px;right:12px;height:2px;background:var(--line-2)}
-  .fv-mon .mon-ghost{position:absolute;left:10px;top:28px;width:54%;display:flex;gap:0}
-  .fv-mon .mon-ghost i{height:5px;flex:1}
-  .fv-mon .mon-base{position:absolute;left:0;right:0;bottom:-6px;height:5px;background:var(--line);border-radius:0 0 4px 4px}
-  .fv-mon-cap{font-family:var(--mono);font-size:.54rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);align-self:flex-end}
-  .fv-stream{font-size:.98rem;line-height:1.6;font-weight:500}
-  .fv-len{display:flex;flex-direction:column;gap:10px}
-  .fv-len-sample{font-size:.92rem;line-height:1.55}
-  .fv-dash-stats{display:flex;gap:18px;flex-wrap:nowrap;align-items:flex-start}
-  .fv-stat{flex:none}
-  .fv-stat .v{font-family:var(--disp);font-weight:800;letter-spacing:-.02em;font-size:1.35rem;color:var(--fg);line-height:1.05;white-space:nowrap}
-  .fv-stat .k{font-family:var(--mono);font-size:.54rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:4px;white-space:nowrap}
-  .fv-bars{display:flex;align-items:flex-end;gap:4px;height:42px;margin-top:2px}
-  .fv-bars i{flex:1;border-radius:2px 2px 0 0}
-  .fv-heat{display:flex;gap:3px;margin-top:6px}
-  .fv-heat .col{display:flex;flex-direction:column;gap:3px}
-  .fv-heat i{width:10px;height:10px;border-radius:2px;display:block}
-  .fv-streak{margin-left:auto;align-self:center;font-family:var(--mono);font-size:.7rem;color:var(--fg-2);display:inline-flex;align-items:center;gap:5px}
-  .fv-fix{display:flex;align-items:center;gap:11px;font-size:1.1rem;font-weight:500}
-  .fv-fix .was{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--g3)}
-  .fv-fix .arrow{color:var(--g3);font-size:.95rem;display:inline-flex}
-  .fv-fix .now{color:var(--fg);font-weight:600}
-  .fv-fix-foot{display:flex;align-items:center;justify-content:space-between;gap:12px}
-  .fv-fix-foot .off{font-family:var(--mono);font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-  .fv-ramp{display:flex;gap:0;max-width:140px}
-  .fv-ramp i{height:6px;flex:1}
-  .fv-ramp i:first-child{border-radius:3px 0 0 3px}.fv-ramp i:last-child{border-radius:0 3px 3px 0}
-
-  /* KEYS — keycaps */
-  .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;border-top:1px solid var(--line-2);padding-top:44px}
-  @media(max-width:840px){.keys{grid-template-columns:repeat(2,1fr);gap:28px}}
-  .cap{display:inline-flex;align-items:center;justify-content:center;min-width:50px;height:50px;padding:0 14px;
-    font-family:var(--mono);font-size:.94rem;color:var(--fg);background:var(--surface);
-    border:1px solid var(--line-2);border-bottom:3px solid var(--line-2);border-radius:9px;margin-bottom:17px;box-shadow:var(--chip-shadow)}
-  .keycard h3{font-size:1.08rem;font-weight:700;margin-bottom:5px;letter-spacing:-.01em}
-  .keycard p{color:var(--muted);font-size:.94rem;line-height:1.5}
-
-  /* REQUIREMENTS — spec sheet */
-  .spec-grid{display:grid;grid-template-columns:1.15fr .95fr;gap:clamp(34px,5vw,54px);align-items:start}
-  @media(max-width:880px){.spec-grid{grid-template-columns:1fr;gap:38px}}
-  .spec-table{border-top:1.5px solid var(--line-2)}
-  .spec-row{display:grid;grid-template-columns:158px 1fr;gap:20px;padding:18px 0;border-bottom:1px solid var(--line)}
-  @media(max-width:520px){.spec-row{grid-template-columns:1fr;gap:6px}}
-  .spec-key{font-family:var(--mono);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding-top:4px}
-  .spec-val{font-size:1.02rem;color:var(--fg);line-height:1.5}
-  .spec-val b{font-weight:700}
-  .spec-val .pill{display:inline-block;font-family:var(--mono);font-size:.6rem;letter-spacing:.06em;text-transform:uppercase;
-    padding:2px 8px;border-radius:5px;margin-left:14px;vertical-align:2px}
-  .pill-need{background:var(--fg);color:var(--bg);font-weight:500}
-  .pill-opt{background:transparent;color:var(--muted);border:1px solid var(--line-2)}
-  .pill-pro{display:inline-block;font-family:var(--mono);font-size:.56rem;letter-spacing:.09em;text-transform:uppercase;padding:2px 7px;border-radius:5px;vertical-align:middle;margin-left:9px;background:var(--accent);color:#fff;font-weight:600}
-  .spec-val small{display:block;color:var(--muted);font-size:.9rem;margin-top:6px;line-height:1.5;clear:both}
-  .spec-note{border:1px solid var(--line-2);border-radius:14px;padding:26px;background:var(--surface);box-shadow:var(--chip-shadow)}
-  .spec-note .lbl{font-family:var(--mono);font-size:.66rem;letter-spacing:.13em;text-transform:uppercase;color:var(--muted)}
-  .spec-note h3{font-size:1.18rem;font-weight:700;margin:12px 0 10px;letter-spacing:-.01em}
-  .spec-note p{font-size:.97rem;color:var(--fg-2);line-height:1.6}
-  .codeblock{display:block;margin-top:13px;background:var(--bg);border:1px solid var(--line-2);color:var(--fg);
-    padding:12px 14px;border-radius:8px;font-family:var(--mono);font-size:.76rem;overflow-x:auto;line-height:1.5}
-  .codeblock .c{color:var(--muted)}
-
-  /* INSTALL */
-  .install{border-top:1px solid var(--line-2);counter-reset:step}
-  .step{display:grid;grid-template-columns:auto 1fr;gap:26px;padding:30px 0;border-bottom:1px solid var(--line)}
-  .step .mk{counter-increment:step;font-family:var(--disp);font-weight:800;font-size:2.3rem;line-height:1;color:var(--g2);letter-spacing:-.03em}
-  .step .mk::before{content:counter(step,decimal-leading-zero)}
-  .step h3{font-size:1.26rem;font-weight:700;margin-bottom:7px;letter-spacing:-.02em}
-  .step p{color:var(--fg-2);max-width:60ch;font-size:1.02rem}
-
-  /* FAQ */
-  .faq{border-top:1px solid var(--line-2)}
-  .faq-item{border-bottom:1px solid var(--line)}
-  .faq-q{width:100%;display:flex;justify-content:space-between;align-items:center;gap:20px;background:none;border:none;
-    cursor:pointer;text-align:left;padding:24px 0;font-family:var(--disp);font-weight:700;font-size:1.16rem;color:var(--fg);letter-spacing:-.015em}
-  .faq-q .pm{font-family:var(--mono);font-size:1.2rem;color:var(--muted);transition:transform .3s var(--ease),color .2s;flex-shrink:0}
-  .faq-q:hover .pm{color:var(--fg)}
-  .faq-item.open .pm{transform:rotate(45deg);color:var(--accent-text)}
-  .faq-a{max-height:0;overflow:hidden;transition:max-height .4s var(--ease)}
-  .faq-a p{padding:0 0 24px;color:var(--fg-2);max-width:74ch;font-size:1.02rem}
-  .faq-a a{color:var(--fg);border-bottom:1px solid var(--line-2)}
-  .faq-a a:hover{border-color:var(--fg)}
-
-  /* FINAL */
-  .final{text-align:center;border-top:1px solid var(--line)}
-  .final img{width:74px;height:74px;border-radius:18px;margin-bottom:26px;box-shadow:var(--chip-shadow)}
-  .final h2{font-size:clamp(2.05rem,4.6vw,3.3rem);max-width:18ch;margin:0 auto;font-weight:800;letter-spacing:-.03em}
-  .final h2 .quiet{color:var(--g2)}
-  .final p{color:var(--fg-2);max-width:46ch;margin:20px auto 0;font-size:1.08rem}
-
-  /* FOOTER */
-  footer{border-top:1px solid var(--line);padding:52px 0 60px}
-  .foot-inner{display:flex;justify-content:space-between;gap:40px;flex-wrap:wrap}
-  .foot-brand{display:flex;align-items:center;gap:11px;font-family:var(--disp);font-weight:700;font-size:1.02rem;letter-spacing:-.02em}
-  .foot-meta{margin-top:14px;color:var(--muted);font-size:.9rem;max-width:48ch;line-height:1.6}
-  .foot-links{display:flex;flex-direction:column;gap:11px;font-size:.9rem}
-  .foot-links a{color:var(--fg-2)}.foot-links a:hover{color:var(--fg)}
-  .foot-by{margin-top:14px;display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:.8rem;letter-spacing:.01em;color:var(--muted)}
-  .foot-by i{font-size:.98rem;color:var(--g2)}
-  .foot-by a{color:var(--fg-2);text-decoration:none;border-bottom:1px solid var(--line-2);padding-bottom:1px;transition:color .2s,border-color .2s}
-  .foot-by a:hover{color:var(--fg);border-color:var(--fg)}
-
-  /* reveal */
-  .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
-  .reveal.in{opacity:1;transform:none}
-  @media(prefers-reduced-motion:reduce){
-    html{scroll-behavior:auto}
-    .reveal{opacity:1;transform:none;transition:none}
-    .atmos .glow,.mark .pip,.mark-xl .pip,.tag .dot,.demo-bar .live .ppulse,.caret,.mark-xl .caret{animation:none}
-    .faq-a,.entry,.fvA-row,.fv-fig,.btn,.theme-toggle,.demo,.pic-chip{transition:none}
-  }
-</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mind Reader: autocomplete for your whole Mac</title>
+<meta name="description" content="Mind Reader shows your next few words in grey, right where you’re typing, in Mail, Slack, your browser and most other Mac apps. Press Tab to keep them. It runs on your Mac.">
+<link rel="canonical" href="https://leonardoeloi.github.io/mind-reader/">
+<meta name="theme-color" content="#0a0a0b">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://leonardoeloi.github.io/mind-reader/">
+<meta property="og:title" content="Your Mac knows how that sentence ends.">
+<meta property="og:description" content="Autocomplete for Mail, Slack, your browser and most other Mac apps. It runs on your Mac.">
+<meta property="og:image" content="https://leonardoeloi.github.io/mind-reader/site/og.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A glowing text caret lighting rows of dark capsules, under the words: Your Mac knows how that sentence ends.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="mindreader-icon.png"><link rel="apple-touch-icon" href="mindreader-icon.png">
+<link rel="preload" href="site/fonts/schibsted.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="site/fonts/hanken.woff2" as="font" type="font/woff2" crossorigin>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Mind Reader","applicationCategory":"UtilitiesApplication","operatingSystem":"macOS 14 or later, Apple silicon","url":"https://leonardoeloi.github.io/mind-reader/","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+<script>document.documentElement.classList.add("js")</script>
+<link rel="stylesheet" href="site/style.css">
 </head>
 <body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="lamp" id="lamp" aria-hidden="true"><i class="halo"></i><i class="bar-l"></i><kbd class="kc" id="tip">Tab</kbd></div>
+<canvas id="air" aria-hidden="true"></canvas>
+<div class="nav"><nav class="bar" aria-label="Main"><a class="brand" href="#top"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Mind Reader</a><a href="#context">Context</a><a href="#rewrite">Rewrite</a><a href="#privacy">Privacy</a><a href="#questions">Questions</a><a class="btn" id="nav-dl" href="https://github.com/leonardoeloi/mind-reader/releases/download/v0.1.203/MindReader-0.1.203.dmg">Download</a></nav></div>
 
-<div class="atmos" aria-hidden="true"><div class="glow"></div><div class="vign"></div></div>
-
-<nav id="nav">
-  <div class="nav-inner">
-    <a class="brand" href="#top" aria-label="Mind Reader home">
-      <span class="mark" aria-hidden="true"><span class="caret"></span><span class="pip a"></span><span class="pip b"></span><span class="pip c"></span></span>
-      Mind&nbsp;Reader
-    </a>
-    <div class="nav-links">
-      <a class="link" href="#features">Features</a>
-      <a class="link" href="#requirements">Requirements</a>
-      <a class="link" href="#install">Install</a>
-      <a class="link" href="#faq">FAQ</a>
-      <span class="mono nav-folio" aria-hidden="true">v<span id="ver-nav">0.1.203</span> · on-device</span>
-      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to light theme" title="Toggle theme">
-        <i class="ph ph-moon" aria-hidden="true"></i><i class="ph ph-sun" aria-hidden="true"></i>
-      </button>
-      <a class="btn btn-primary" id="nav-dl" href="#download"><i class="ph ph-arrow-down"></i> Download</a>
-    </div>
+<main id="main">
+<header class="stage" id="top">
+  <canvas id="plain" aria-hidden="true"></canvas>
+  <h1 class="g">Your Mac knows how <br>that sentence ends.</h1>
+  <p class="sub">Autocomplete for Mail, Slack, your browser and most other Mac apps.</p>
+  <div class="mac lit" id="mac"><i class="glass" aria-hidden="true"></i><div class="menu" aria-hidden="true"><b>Mail</b><span>File</span><span>Edit</span><span>View</span><span>Message</span><span class="mini"><i></i><i></i><i></i><i></i></span><span class="tally" id="tally">0</span><span><b>Fri</b> 14:20</span></div><i class="notch" aria-hidden="true"></i>
+  <div class="composer lit demo" id="demo">
+    <div class="doc"><div class="field"><div data-mirror aria-hidden="true"></div><textarea rows="1" spellcheck="false" autocomplete="off" autocapitalize="sentences" aria-label="Try Mind Reader. While grey text shows, Tab keeps the next word, the backtick key keeps all of it and Escape hides it." placeholder="Type “Thanks for” or “Can we”"></textarea></div></div>
+    <div class="ks"><button type="button" data-key="tab"><kbd class="kc">Tab</kbd>Keep a word</button><button type="button" data-key="all"><kbd class="kc">`</kbd>Keep all of it</button><button type="button" data-key="esc"><kbd class="kc">esc</kbd>Hide it</button><span class="try" aria-hidden="true">Try the keys</span>
+      <a class="btn" id="hero-dl" href="https://github.com/leonardoeloi/mind-reader/releases/download/v0.1.203/MindReader-0.1.203.dmg"><span>Download</span><span class="gh">for Mac</span></a></div>
   </div>
-</nav>
-
-<!-- HERO -->
-<header class="hero" id="top">
-  <div class="wrap">
-    <div class="hero-grid">
-      <div>
-        <span class="tag"><span class="dot"></span> Local autocomplete for macOS · on-device</span>
-        <h1>It writes the <span class="quiet">predictable</span> part <span class="gh">so you don't have to.</span></h1>
-        <p class="lede">Mind Reader adds inline, ghost-text autocomplete to <b>every</b> text field on your Mac: Mail, Notes, Slack, your browser. The prediction runs <b>entirely on-device</b>. Type, glance, press Tab. Nothing you write leaves the machine.</p>
-        <div class="hero-cta">
-          <a class="btn btn-primary" id="hero-dl" href="#download"><i class="ph ph-apple-logo"></i> Download for Mac</a>
-          <span class="req-note">Free to start · <b>Apple&nbsp;Silicon</b> · macOS&nbsp;14+ · v<span id="ver-hero">0.1.203</span></span>
-        </div>
-      </div>
-
-      <!-- live ghost-text demo -->
-      <div class="demo reveal" aria-label="Ghost-text prediction demonstration">
-        <div class="demo-bar"><span class="lights"><i></i><i></i><i></i></span> Mail · new message <span class="live"><span class="ppulse"></span> predicting</span></div>
-        <div class="demo-body">
-          <div class="ms-line"><span id="demo-typed"></span><span class="caret"></span><span id="demo-ghost"></span></div>
-          <div class="demo-foot">
-            <span class="key-hint" id="key-hint"><span class="kh"><kbd id="k-tab">Tab</kbd> word</span><span class="kh"><kbd id="k-line">`</kbd> whole line</span><span class="kh"><kbd id="k-esc">esc</kbd> dismiss</span></span>
-            <span class="demo-ramp" aria-hidden="true" title="prediction confidence, fading"><i style="background:var(--g0)"></i><i style="background:var(--g1)"></i><i style="background:var(--g2)"></i><i style="background:var(--g3)"></i><i style="background:var(--g4)"></i></span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="hero-base">
-      <div class="meta">
-        <span><i class="ph-thin ph-lock-simple"></i> No cloud</span>
-        <span><i class="ph-thin ph-cpu"></i> Neural engine</span>
-        <span><i class="ph-thin ph-text-aa"></i> Every field</span>
-      </div>
-      <span class="fig" aria-hidden="true">Fig. 01 · the fade is the confidence</span>
-    </div>
-  </div>
+  <p class="under">Free, for Apple silicon and macOS 14 or later. Version <span id="ver-hero">0.1.203</span></p>
+  </div><div class="deck" aria-hidden="true"></div>
 </header>
 
-<!-- PRINCIPLES -->
-<section id="why">
-  <div class="wrap">
-    <div class="head">
-      <span class="mono">Principles</span>
-      <h2>Three things it refuses to <span class="quiet">compromise on.</span></h2>
-      <p>No telemetry to negotiate, no settings to harden. The privacy is the architecture, and the prediction only gets quieter, never louder.</p>
+<section class="pin" id="say"><div class="stick w"><p class="state" id="state">Most of what you type, you have typed before. Keep the next words with one key. Or keep typing, and they make way.</p></div></section>
+
+<section class="w" id="context"><h2 class="g">Better guesses <br>come from context</h2>
+  <p class="sub">Mind Reader can take in the conversation around a sentence and the way you usually write. Each source has its own switch.</p>
+  <div class="two">
+    <div class="scene lit" id="desk">
+      <label class="src bub" for="s-screen" data-for="screen">Booked! I land in Lisbon <mark>at 14:20 on Friday</mark></label>
+      <label class="src note" for="s-words" data-for="words"><small>In your glossary</small><mark>Humberto Delgado</mark></label>
+      <label class="src note" for="s-copied" data-for="copied"><small>You copied</small><mark>door 4, arrivals</mark></label>
+      <label class="src note" for="s-style" data-for="style"><small>You often write</small><mark>Can’t wait!</mark></label>
+      <p class="outl" id="out">Perfect, I’ll pick you up at 14:20 on Friday.</p>
     </div>
-    <div class="principles reveal">
-      <article class="principle">
-        <div class="folio">01 / 03</div>
-        <div class="ph-head"><span class="pic-chip"><i class="ph ph-shield-check"></i></span><h3>Private by construction</h3></div>
-        <div class="pbody">Every suggestion is generated on your Mac, by Apple's on-device model or a local one. There's no account or sync for your writing, and what you type is never transmitted, logged, or used to train anything. It never reads password fields, or clipboard items your password manager marks as secret.<span class="kic"><i class="ph-fill ph-circle"></i> Your writing never leaves the machine</span></div>
-      </article>
-      <article class="principle">
-        <div class="folio">02 / 03</div>
-        <div class="ph-head"><span class="pic-chip"><i class="ph ph-text-columns"></i></span><h3>Every field, not some</h3></div>
-        <div class="pbody">Native apps through macOS Accessibility, plus Electron and web apps like Slack and Chrome through a keystroke engine. The same ghost text in Mail, Notes, a browser address bar, a search box. One behaviour, everywhere you place the cursor.<span class="kic"><i class="ph-fill ph-circle"></i> System-wide, app-agnostic</span></div>
-      </article>
-      <article class="principle">
-        <div class="folio">03 / 03</div>
-        <div class="ph-head"><span class="pic-chip"><i class="ph ph-waveform"></i></span><h3>It learns your voice</h3></div>
-        <div class="pbody">Few-shot learning from what you accept, an auto-built glossary of your own jargon, and an optional style document. Confident predictions read sharp; uncertain ones fade toward grey, so you always know how much to trust before you press Tab.<div class="voice-ramp" aria-hidden="true"><i style="background:var(--g0)"></i><i style="background:var(--g1)"></i><i style="background:var(--g2)"></i><i style="background:var(--g3)"></i><i style="background:var(--g4)"></i></div></div>
-      </article>
+    <div class="rows" id="src">
+      <div class="row"><b id="l-screen">What’s on screen</b><small id="d-screen">Reads the text of the window you’re writing in. macOS asks for your permission first.</small><input class="sw" type="checkbox" role="switch" id="s-screen" name="screen" aria-labelledby="l-screen" aria-describedby="d-screen" checked></div>
+      <div class="row"><b id="l-words">Your own words</b><small id="d-words">A glossary for names and jargon, spelled your way.</small><input class="sw" type="checkbox" role="switch" id="s-words" name="words" aria-labelledby="l-words" aria-describedby="d-words"></div>
+      <div class="row"><b id="l-copied">What you copied</b><small id="d-copied">Off until you turn it on. Skips what password managers mark as private.</small><input class="sw" type="checkbox" role="switch" id="s-copied" name="copied" aria-labelledby="l-copied" aria-describedby="d-copied"></div>
+      <div class="row"><b id="l-style">How you write</b><small id="d-style">Remembers phrases you use often. You can clear them.</small><input class="sw" type="checkbox" role="switch" id="s-style" name="style" aria-labelledby="l-style" aria-describedby="d-style"></div>
+      <p class="fine">An illustration. Real suggestions come from the model on your Mac.</p>
     </div>
   </div>
 </section>
 
-<!-- FEATURES -->
-<section id="features" style="padding-top:0">
-  <div class="wrap">
-    <div class="head">
-      <h2>A small utility, built <span class="quiet">deep</span> where it counts</h2>
-    </div>
-    <div class="fvA-rows">
-      <div class="fvA-row reveal"><div class="no">01</div><div class="fvA-text"><h3>Ghost text that never intrudes</h3><p>The suggestion lives in a floating overlay that never touches your field, so it can't pollute undo or fight your cursor. Only when you accept does a single character get typed.</p></div><div class="fvA-figwrap"><div class="fv-fig fv-fig--lit"><div class="fv-win-bar"><span class="dots"><i></i><i></i><i></i></span> Mail · new message <span class="live"><span class="pulse"></span> overlay</span></div><div class="fv-field"><span style="color:var(--fg)">After reviewing the PRD, </span><span class="caret"></span><span style="color:var(--ghost)"><span style="opacity:.96">I </span><span style="opacity:.885">have </span><span style="opacity:.81">a </span><span style="opacity:.735">few </span><span style="opacity:.66">questions </span><span style="opacity:.585">about </span><span style="opacity:.51">the </span><span style="opacity:.435">success </span><span style="opacity:.36">metrics.</span></span></div><span class="fv-overlay-tag"><i class="ph ph-stack-simple" aria-hidden="true"></i> floats above · never typed</span></div></div></div>
-      <div class="fvA-row reveal"><div class="no">02</div><div class="fvA-text"><h3>On-device inference, your choice of engine</h3><p>Apple's built-in Foundation Models, or a local open model running inside the app on an embedded <code>llama.cpp</code> engine — no separate server, nothing else to install. The prediction runs entirely on your Mac — no cloud in the loop.</p></div><div class="fvA-figwrap"><div class="fv-fig"><div class="fv-engine"><div class="fv-engine-row sel"><span class="ico"><i class="ph ph-apple-logo" aria-hidden="true"></i></span><div><div class="nm">Foundation Models</div><div class="sub">apple · built-in</div></div><span class="check"><i class="ph ph-check" aria-hidden="true"></i></span></div><div class="fv-engine-row"><span class="ico"><i class="ph ph-cube" aria-hidden="true"></i></span><div><div class="nm">llama.cpp</div><div class="sub">embedded · in-app</div></div><span class="check"></span></div></div><div class="fv-fig-cap"><i class="ph ph-lock-simple" aria-hidden="true"></i> on-device · no cloud</div></div></div></div>
-      <div class="fvA-row reveal"><div class="no">03</div><div class="fvA-text"><h3>Word by word, or the whole line</h3><p>Tab accepts the next word and you can chain it; one key takes the entire suggestion; Esc waves it off. Type straight through it and the ghost just keeps pace.</p></div><div class="fvA-figwrap"><div class="fv-fig"><div class="fv-keys"><div class="fv-keyline"><kbd>Tab</kbd><span class="lab"><b>one word</b>, chainable</span></div><div class="fv-keyline"><kbd>`</kbd><span class="lab"><b>whole line</b> at once</span></div><div class="fv-keyline"><kbd>esc</kbd><span class="lab">dismiss</span></div></div><div class="fv-accept-line"><span style="color:var(--fg);font-weight:500">The launch </span><span style="color:var(--ghost);font-weight:400">is set for Thursday.</span></div></div></div></div>
-      <div class="fvA-row reveal"><div class="no">04</div><div class="fvA-text"><h3>It learns the words you actually use <span class="pill-pro">Pro</span></h3><p>A personal glossary captures your company terms and acronyms, and Mind Reader quietly notices the names you type often and offers to remember them, spelled and capitalised the way you write them.</p></div><div class="fvA-figwrap"><div class="fv-fig"><div class="fv-chips"><span class="fv-chip">OKRs</span><span class="fv-chip">MoSCoW</span><span class="fv-chip">RAG</span><span class="fv-chip">Priya</span></div><div class="fv-capture"><i class="ph ph-sparkle" aria-hidden="true" style="color:var(--g2)"></i><span>Remember <b>"Reibert"</b>?</span><span class="add">+ glossary</span></div></div></div></div>
-      <div class="fvA-row reveal"><div class="no">05</div><div class="fvA-text"><h3>Per-app instructions <span class="pill-pro">Pro</span></h3><p>Different guidance for email, chat and notes, layered on top of your global style. Each app gets its own register.</p></div><div class="fvA-figwrap"><div class="fv-fig"><div class="fv-tabs"><span class="fv-tab">Mail</span><span class="fv-tab on">Slack</span><span class="fv-tab">Notes</span></div><div class="fv-register"><div class="reg-k">Slack · tone</div><div class="reg-v">Short, lowercase, fast.</div></div></div></div></div>
-      <div class="fvA-row reveal"><div class="no">06</div><div class="fvA-text"><h3>Context-aware, on your terms <span class="pill-pro">Pro</span></h3><p>It reads your clipboard, the text after your cursor, and, only if you allow it, what's on screen via on-device OCR, so the continuation fits the moment. Each one is a switch in Preferences, so you decide what feeds a suggestion. It never reads password fields.</p></div><div class="fvA-figwrap"><div class="fv-fig"><div class="fv-ctx"><div class="fv-ctx-row"><span class="ico"><i class="ph ph-clipboard" aria-hidden="true"></i></span><span class="nm">Clipboard<small>what you copied</small></span><span class="fv-mini-switch on" aria-hidden="true"></span></div><div class="fv-ctx-row"><span class="ico"><i class="ph ph-text-align-left" aria-hidden="true"></i></span><span class="nm">After cursor<small>the rest of the field</small></span><span class="fv-mini-switch on" aria-hidden="true"></span></div><div class="fv-ctx-row"><span class="ico"><i class="ph ph-scan" aria-hidden="true"></i></span><span class="nm">Screen OCR<small>only if you allow it</small></span><span class="fv-mini-switch on" aria-hidden="true"></span></div></div></div></div></div>
-      <div class="fvA-row reveal"><div class="no">07</div><div class="fvA-text"><h3>Reads like your own text, multi-monitor honest</h3><p>The ghost matches the field's real font size and typeface (in apps like Slack it even renders in the app's own font), lands exactly where your next character will, and follows you correctly across displays, including an external monitor as the main one. No flicker, no drift.</p></div><div class="fvA-figwrap"><div class="fv-fig"><div class="fv-monitors"><div class="fv-mon main"><span class="mon-field"></span><span class="mon-ghost"><i style="background:var(--g0)"></i><i style="background:var(--g1)"></i><i style="background:var(--g2)"></i><i style="background:var(--g3)"></i><i style="background:var(--g4)"></i></span><span class="mon-base"></span></div><div class="fv-mon side"><span class="mon-field"></span><span class="mon-base"></span></div><span class="fv-mon-cap">main ⇄ external</span></div><div class="fv-fig-cap"><i class="ph ph-text-aa" aria-hidden="true"></i> matches the field's size and font</div></div></div></div>
-      <div class="fvA-row reveal"><div class="no">08</div><div class="fvA-text"><h3>Streaming suggestions</h3><p>With a local model, words appear in the ghost as they're generated — and the engine reuses its work between keystrokes, so it feels instant instead of waiting for a whole sentence to land.</p></div><div class="fvA-figwrap"><div class="fv-fig fv-fig--lit"><div class="fv-win-bar"><span class="dots"><i></i><i></i><i></i></span> local model <span class="live"><span class="pulse"></span> streaming</span></div><div class="fv-stream"><span style="color:var(--fg);font-weight:500">Can you review the acceptance criteria </span><span style="color:var(--ghost);font-weight:400">before we finalize the sprint scope?</span><span class="caret"></span></div><div class="fv-ramp"><i style="background:var(--g0)"></i><i style="background:var(--g1)"></i><i style="background:var(--g2)"></i><i style="background:var(--g3)"></i><i style="background:var(--g4)"></i></div></div></div></div>
-      <div class="fvA-row reveal"><div class="no">09</div><div class="fvA-text"><h3>You set how much it writes</h3><p>Suggestions come short (a nudge of a few words), medium, or long, taking on most of a sentence. Short when you just want a hint; long when you'd rather it finish the thought.</p></div><div class="fvA-figwrap"><div class="fv-fig"><div class="fv-len"><div class="fv-tabs"><span class="fv-tab">Short</span><span class="fv-tab on">Medium</span><span class="fv-tab">Long</span></div><div class="fv-len-sample"><span style="color:var(--fg);font-weight:500">Following up on the spec review, </span><span style="color:var(--ghost)">a few notes from the team to share</span></div></div></div></div></div>
-      <div class="fvA-row reveal"><div class="no">10</div><div class="fvA-text"><h3>A quiet record of what it saved you</h3><p>An <b>Insights</b> dashboard tallies words completed, time saved and your acceptance rate — plus the apps you lean on most and an activity heatmap of your daily streak. It lives in a SQLite file you can open in Finder or export to CSV. Nothing leaves the Mac.</p></div><div class="fvA-figwrap"><div class="fv-fig"><div class="fv-dash-stats"><div class="fv-stat"><div class="v">2,215</div><div class="k">words completed</div></div><div class="fv-stat"><div class="v">≈ 1h</div><div class="k">time saved</div></div><span class="fv-streak" title="daily streak">🔥 6</span></div><div class="fv-heat" id="fv-heat" aria-hidden="true"></div><div class="fv-fig-cap"><i class="ph ph-database" aria-hidden="true"></i> activity heatmap · local SQLite · export CSV</div></div></div></div>
-      <div class="fvA-row reveal"><div class="no">11</div><div class="fvA-text"><h3>Inline autocorrect <span class="pill-pro">Pro</span> <span class="pill pill-opt">Experimental</span></h3><p>An optional Labs feature quietly fixes a high-confidence typo in the word you just finished. Off by default; switch it on in Preferences. It never runs in terminals or code editors.</p></div><div class="fvA-figwrap"><div class="fv-fig"><div class="fv-fix"><span class="was">teh</span><span class="arrow"><i class="ph ph-arrow-right" aria-hidden="true"></i></span><span class="now">the</span></div><div class="fv-fix-foot"><span class="off">off by default · labs</span><span class="fv-mini-switch" aria-hidden="true"></span></div></div></div></div>
-    </div>
-  </div>
+<section class="w" id="length"><h2 class="g">A nudge, or most <br>of the sentence</h2>
+  <div class="lens"><p class="big" id="big">Let me know if you have any questions or if anything is unclear before Friday.</p>
+    <div class="slide"><input id="len" type="range" min="1" max="5" step="1" value="3" aria-label="Suggestion length"><div class="rail" aria-hidden="true"></div><div class="grip" aria-hidden="true"><span class="try">Drag me</span></div></div>
+    <p class="lb"><b id="lname">Long</b><span id="lsize">4 to 7 words</span></p></div>
 </section>
 
-<!-- KEYS -->
-<section id="keys" class="rule-top">
-  <div class="wrap">
-    <div class="head"><h2>Four keys. That is the entire interface.</h2></div>
-    <div class="keys reveal">
-      <div class="keycard"><span class="cap">Tab</span><h3>Keep a word</h3><p>Accepts the next word. Press again to keep going, word by word.</p></div>
-      <div class="keycard"><span class="cap">&#96;</span><h3>Keep the line</h3><p>Takes the whole suggestion at once. (Configurable.)</p></div>
-      <div class="keycard"><span class="cap">esc</span><h3>Dismiss</h3><p>Waves the suggestion off and stays quiet for a moment.</p></div>
-      <div class="keycard"><span class="cap" style="font-size:.76rem">⌃⌥⌘L</span><h3>Toggle</h3><p>Turns Mind Reader on or off, system-wide, instantly.</p></div>
-    </div>
-  </div>
+<section class="w" id="rewrite"><h2 class="g">Select it, <br>say it better</h2>
+  <p class="sub">Press <kbd class="kc">⌥⌘K</kbd> on any selected text. Seven rewrites, made on your Mac. You see the result before it replaces anything.</p>
+  <p class="was"><span id="was">hey can u send me the report by tmrw, its kinda urgent</span></p><div class="seg" id="seg" role="radiogroup" aria-label="Rewrite"></div><p class="rw" id="rw">Hey, could you send me the report by tomorrow? It’s fairly urgent.</p>
 </section>
 
-<!-- REQUIREMENTS -->
-<section id="requirements" class="rule-top">
-  <div class="wrap">
-    <div class="head"><span class="mono">Minimum requirements</span><h2>What it needs to run</h2><p>A short, honest spec. If your Mac clears these, you're good.</p></div>
-    <div class="spec-grid">
-      <div class="spec-table reveal">
-        <div class="spec-row"><div class="spec-key">Mac</div><div class="spec-val"><b>Apple Silicon</b> (M1 or newer)<span class="pill pill-need">Required</span><small>The app ships as native arm64. Intel Macs are not supported.</small></div></div>
-        <div class="spec-row"><div class="spec-key">macOS</div><div class="spec-val"><b>macOS 14 (Sonoma) or later</b><span class="pill pill-need">Required</span><small>On macOS 26 or later with Apple Intelligence, it uses the built-in Apple model with no download. On macOS 14–15 it uses a bundled local model instead.</small></div></div>
-        <div class="spec-row"><div class="spec-key">Memory</div><div class="spec-val"><b>8 GB RAM</b> minimum, 16 GB comfortable<span class="pill pill-need">Required</span><small>The language model loads into memory. More RAM lets you run a larger, sharper model.</small></div></div>
-        <div class="spec-row"><div class="spec-key">Disk</div><div class="spec-val"><b>~500 MB</b> app · ~175 MB download<span class="pill pill-need">Required</span><small>The app bundles a local inference engine, so it's larger than a typical menu-bar app. The first model download is then roughly 1–5 GB depending on which one you pick — downloaded once, then cached.</small></div></div>
-        <div class="spec-row"><div class="spec-key">Permissions</div><div class="spec-val"><b>Accessibility</b> &amp; <b>Input Monitoring</b><span class="pill pill-need">Required</span><small>Granted once in System Settings, to read the focused field and to catch Tab / Esc.</small></div></div>
-        <div class="spec-row"><div class="spec-key">Screen Recording</div><div class="spec-val"><b>Screen context</b> via on-device OCR<span class="pill pill-opt">Optional</span><small>Only if you want suggestions aware of what's on screen. Off by default; processed locally, never uploaded.</small></div></div>
-        <div class="spec-row"><div class="spec-key">Price</div><div class="spec-val"><b>Free to start.</b> The core autocomplete stays free forever. Advanced features — screen context, personal glossary, per-app instructions and more — are part of <b>Pro</b>, after a 30-day free trial of everything.</div></div>
-      </div>
-      <div class="spec-note reveal">
-        <span class="lbl">First launch</span>
-        <h3><i class="ph ph-apple-logo" aria-hidden="true" style="vertical-align:-.1em;margin-right:6px"></i>Notarized by Apple</h3>
-        <p>Mind Reader is signed with an Apple Developer&nbsp;ID certificate and <b>notarized by Apple</b> — every release is submitted to Apple's automated security scan before it ships. Gatekeeper verifies the ticket and the app opens like any other: no warnings, no "Open Anyway".</p>
-        <p style="margin-top:10px">It's distributed outside the App&nbsp;Store only because the Accessibility and key-tap APIs it relies on can't run in the App&nbsp;Store sandbox. Every update carries the same certificate, so your permissions survive upgrades.</p>
-      </div>
-    </div>
-  </div>
-</section>
+<section class="w" id="quiet"><h2 class="g">It stays out <br>of the way</h2><div class="tiles" id="tiles">
+  <div class="lit t7"><div class="v match" aria-hidden="true"><span style="font:600 clamp(26px,3.2vw,42px)/1.25 Schibsted">See you at <i data-dock>the station</i></span><span style="font:400 clamp(20px,2.2vw,28px)/1.3 Georgia,serif">I have attached <i>the signed copy</i></span><span style="font:500 clamp(13px,1.4vw,17px)/1.4 Plex">git commit -m "fix <i>the login test"</i></span></div><h3>Looks like your text</h3><p>Same size and typeface as the field you’re in. Until you accept, nothing is added to your document or undo history.</p></div>
+  <div class="lit t5"><div class="v combo" aria-hidden="true"><kbd class="kc">⌃</kbd><kbd class="kc">⌥</kbd><kbd class="kc">⌘</kbd><kbd class="kc">L</kbd><u data-dock></u></div><h3>Pause it anywhere</h3><p>In one app, on one site or for a while. <span class="vh">Control Option Command L</span><span aria-hidden="true">⌃⌥⌘L</span> switches it off everywhere.</p></div>
+  <div class="lit t5"><div class="v tone" aria-hidden="true"><span>sounds good, see u at 3</span><span>That works for me. See you at three o’clock.<u data-dock></u></span></div><h3>A tone for each app</h3><p>Short and lowercase in Slack, complete sentences in Mail. You write the instructions.</p></div>
+  <div class="lit t7"><div class="v langs" aria-hidden="true"><div><span>See you <i>tomorrow</i></span><span>Até <i>amanhã</i></span><span>À <i>demain</i></span><span>Hasta <i>mañana</i></span><span>Bis <i>morgen</i></span><span>See you <i>tomorrow</i></span></div><u data-dock></u></div><h3>Eleven languages</h3><p>English, Portuguese, Spanish, French, Italian, German, Dutch, Catalan, Galician, Romanian and Polish. Tell it which ones you use.</p></div>
+  <div class="lit t7"><div class="v bars" aria-hidden="true"><i style="--h:18%;--i:0"></i><i style="--h:26%;--i:1"></i><i style="--h:22%;--i:2"></i><i style="--h:34%;--i:3"></i><i style="--h:30%;--i:4"></i><i style="--h:46%;--i:5"></i><i style="--h:38%;--i:6"></i><i style="--h:52%;--i:7"></i><i style="--h:48%;--i:8"></i><i style="--h:64%;--i:9"></i><i style="--h:58%;--i:10"></i><i style="--h:72%;--i:11"></i><i style="--h:66%;--i:12"></i><i style="--h:84%;--i:13"></i><i style="--h:78%;--i:14"></i><i style="--h:96%;--i:15"></i><u data-dock></u></div><h3>Keeps score, privately</h3><p>Words completed, time saved and your streak, stored on your Mac. Export them as a CSV file.</p></div>
+  <div class="lit t5"><div class="v subs" aria-hidden="true"><span>teh<b>the</b></span><span>:coffee:<b>☕️</b></span><span>/sig<b>Best, Ana</b></span><u data-dock></u></div><h3>Extras you can try</h3><p>Autocorrect, :emoji: names and /shortcuts for text you repeat. All off until you want them.</p></div>
+</div></section>
 
-<!-- INSTALL -->
-<section id="install">
-  <div class="wrap">
-    <div class="head"><h2>Up and running in a couple of minutes</h2></div>
-    <div class="install">
-      <div class="step reveal"><div class="mk"></div><div><h3>Download &amp; install</h3><p>Grab the <b>.dmg</b>, open it, and drag <b>Mind&nbsp;Reader</b> into your Applications folder.</p></div></div>
-      <div class="step reveal"><div class="mk"></div><div><h3>Open it the first time</h3><p>Double-click. The app is notarized by Apple, so Gatekeeper verifies it and it opens straight away — no security warnings to click through. It appears as a small icon in your menu bar.</p></div></div>
-      <div class="step reveal"><div class="mk"></div><div><h3>Grant the two permissions</h3><p>In <b>Privacy &amp; Security</b>, enable <b>Accessibility</b> and <b>Input Monitoring</b> (and, if you like, <b>Screen Recording</b> for screen context). Pick a model in Preferences and start typing.</p></div></div>
-    </div>
-    <a class="btn btn-primary" id="install-dl" href="#download" style="margin-top:30px"><i class="ph ph-apple-logo"></i> Download for Mac</a>
-  </div>
-</section>
+<section class="pin" id="edge"><span class="anchor" id="privacy"></span><div class="stick"><div class="wall" id="wall" aria-hidden="true"><i class="notch"></i><i class="deck"></i></div><canvas id="metal" aria-hidden="true"></canvas><div class="w hold"><h2 class="g">What you write <br>stops at the edge <br>of your Mac</h2></div></div></section>
 
-<!-- FAQ -->
-<section id="faq" class="rule-top">
-  <div class="wrap" style="max-width:880px">
-    <div class="head"><h2>Good questions</h2></div>
-    <div class="faq">
-      <div class="faq-item reveal"><button class="faq-q">Is it really private? <span class="pm">+</span></button><div class="faq-a"><p>Yes. Suggestions are generated on your Mac, either by Apple's built-in Foundation Models or a local model running inside the app itself. Nothing you type is sent to any server. You also control what informs a suggestion: clipboard context and learning-from-what-you-accept — both Pro features — each have a switch in Preferences (Privacy &amp; Data), where you can review or forget individual learned examples, or clear the history. And it never reads password fields, or clipboard items your password manager marks as concealed. The small local history it keeps (SQLite) stays on your Mac and is never uploaded.</p></div></div>
-      <div class="faq-item reveal"><button class="faq-q">Which apps does it work in? <span class="pm">+</span></button><div class="faq-a"><p>Any standard text field: native apps like Notes, Mail and TextEdit through macOS Accessibility, plus Electron and web apps like Slack and Chrome via a keystroke fallback. Code editors (VS&nbsp;Code, Cursor) aren't a focus and are best left disabled; they already have their own completion. You can mute Mind&nbsp;Reader in any single app with one click: <b>"Pause in&nbsp;…"</b> in the menu bar, or the per-app blocklist in Preferences.</p></div></div>
-      <div class="faq-item reveal"><button class="faq-q">Does it work in Google Docs? <span class="pm">+</span></button><div class="faq-a"><p>No, and it's worth being honest about why. Google Docs draws your text onto a <b>canvas</b> and never hands it to macOS as real text, so assistive apps (Mind Reader included) can't read what you're typing. Even Docs' screen-reader mode only emits spoken announcements, not the editable text, so there's nothing to complete. It works everywhere that uses normal text fields: Mail, Notes, Slack, Gmail, Notion, Outlook on the web, and most other apps.</p></div></div>
-      <div class="faq-item reveal"><button class="faq-q">Is it safe to install? Why isn't it in the App Store? <span class="pm">+</span></button><div class="faq-a"><p>Mind Reader is signed with an Apple Developer&nbsp;ID certificate and <b>notarized by Apple</b>: every release is submitted to Apple's automated security scan, and macOS verifies that ticket when you open the app — so it launches with no security warnings at all. It's distributed outside the App&nbsp;Store only because the Accessibility and key-tap APIs it relies on can't run in the App&nbsp;Store sandbox. Because every update uses the same signing certificate, your permissions survive upgrades.</p></div></div>
-      <div class="faq-item reveal"><button class="faq-q">What does it cost? <span class="pm">+</span></button><div class="faq-a"><p>The core autocomplete is <b>free, forever</b> — no account, no usage limits. The more advanced features — screen context, personal glossary, per-app instructions and more — are part of <b>Pro</b>, a subscription, after a 30-day free trial of everything. Either way, it's a native-Swift app whose predictions run entirely on your own machine.</p></div></div>
-      <div class="faq-item reveal"><button class="faq-q">Will it mess with my text or undo history? <span class="pm">+</span></button><div class="faq-a"><p>No. The suggestion is drawn in a separate floating overlay and never touches your actual field until you accept it. Ignore a suggestion and it simply fades; your document is untouched.</p></div></div>
-      <div class="faq-item reveal"><button class="faq-q">How do I keep it updated? <span class="pm">+</span></button><div class="faq-a"><p>It updates itself. Mind Reader checks quietly for new versions and shows a gentle "update available" note in the menu bar; one click downloads and installs the signed update, keeping your permissions and settings intact.</p></div></div>
-    </div>
-  </div>
-</section>
+<section class="w" id="ledger"><div class="led"><div><h3>Stays on your Mac</h3><ul><li>What you type and what you copy</li><li>Text read from your screen<span>The picture is thrown away as soon as it has been read.</span></li><li>Phrases and words it learned from you<span>Clear them whenever you like.</span></li><li>The language model<span>A file on your disk. There is no account.</span></li></ul></div>
+  <div><h3>Goes online</h3><ul><li>Checking for updates and licences</li><li>Downloading a model</li><li>Feedback you choose to send</li><li>A usage report, only if you turn it on<span>App names, timings, counts and settings, under a random ID. Never your text.</span></li></ul></div></div></section>
 
-<!-- FINAL -->
-<section class="final" id="download">
-  <div class="wrap">
-    <span class="mark mark-xl reveal" role="img" aria-label="Mind Reader app icon" style="margin-bottom:26px">
-      <span class="caret"></span><span class="pip a"></span><span class="pip b"></span><span class="pip c"></span>
-    </span>
-    <h2 class="reveal">Stop typing the <span class="quiet">predictable part.</span></h2>
-    <p class="reveal">Install Mind Reader and let your Mac finish the sentences you were going to write anyway.</p>
-    <div class="hero-cta reveal" style="justify-content:center;margin-top:32px">
-      <a class="btn btn-primary" id="final-dl" href="#"><i class="ph ph-apple-logo"></i> Download for Mac</a>
-      <a class="btn btn-ghost" id="releases-link" href="#" target="_blank" rel="noopener">All releases</a>
-    </div>
-    <p class="req-note" style="margin-top:20px">Version <span id="ver">0.1.203</span> · Apple&nbsp;Silicon · macOS&nbsp;14+ · notarized by Apple · ~175&nbsp;MB download</p>
-  </div>
-</section>
+<section class="pin" id="dusk"><div class="stick"><canvas id="moon" aria-hidden="true"></canvas>
+  <div class="w last"><h2 class="g">Stop typing <br>the predictable part</h2><p class="sub">Everything is unlocked and free to use. A subscription for €1.60 a month or €11.30 a year, plus local tax, supports the work.</p><a class="btn" id="final-dl" href="https://github.com/leonardoeloi/mind-reader/releases/download/v0.1.203/MindReader-0.1.203.dmg"><span>Download</span><span class="gh">for Mac</span></a></div>
+  <div class="flood" id="flood"><h2 id="setup">Set up once, <br>then just type</h2></div></div></section>
 
-<footer>
-  <div class="wrap foot-inner">
-    <div>
-      <div class="foot-brand"><span class="mark" aria-hidden="true"><span class="caret"></span><span class="pip a"></span><span class="pip b"></span><span class="pip c"></span></span> Mind&nbsp;Reader</div>
-      <p class="foot-meta">Local autocomplete for macOS — a free core, with an optional Pro tier. Native Swift, running on-device with Apple Foundation Models or an embedded llama.cpp engine. Notarized by Apple.</p>
-      <p class="foot-by"><i class="ph ph-linkedin-logo" aria-hidden="true"></i> Built by <a href="https://www.linkedin.com/in/leonardoeloi/" target="_blank" rel="noopener">Leonardo Eloi</a></p>
-    </div>
-    <div class="foot-links">
-      <a href="#features">Features</a>
-      <a href="#requirements">Requirements</a>
-      <a href="#install">Install</a>
-      <a href="#faq">FAQ</a>
-      <a id="foot-releases" href="#" target="_blank" rel="noopener">Releases</a>
-    </div>
-  </div>
-</footer>
+<div class="day" id="day">
+<section class="w" id="install" aria-labelledby="setup">
+  <ol class="steps"><li><h3>Drag it to Applications</h3><p>Open the download and drag Mind Reader across. Apple has notarized it, so macOS opens it without a warning.</p></li><li><h3>Allow two permissions</h3><p>Accessibility lets it see the field you’re in. Input Monitoring lets it notice the Tab key. Screen Recording is optional.</p></li><li><h3>Let it fetch a model</h3><p>It picks one for your Mac, 1.1 or 3.5 GB, and downloads it once. After that, suggestions work offline.</p></li></ol>
+  <a class="btn" id="install-dl" href="https://github.com/leonardoeloi/mind-reader/releases/download/v0.1.203/MindReader-0.1.203.dmg"><span>Download</span><span class="gh">for Mac</span></a>
+</section>
+<section class="w" id="need"><h2 class="g">What you need</h2>
+  <dl><div><dt>Mac</dt><dd>Apple silicon, M1 or newer, with 8 GB of memory</dd></div><div><dt>System</dt><dd>macOS 14 Sonoma or later</dd></div><div><dt>Download</dt><dd>72 MB for the app, then 1.1 or 3.5 GB for the model</dd></div><div><dt>Doesn’t work in</dt><dd>Google Docs, which hides its text from macOS</dd></div><div><dt>Version</dt><dd><span id="ver">0.1.203</span> <a id="releases-link" href="https://github.com/leonardoeloi/mind-reader/releases">All releases</a></dd></div></dl>
+</section>
+<section class="w" id="questions"><h2 class="g">Good questions</h2><div class="faq">
+  <details name="faq"><summary>Which apps does it work in?</summary><p>Standard text fields in most Mac apps, including Mail, Notes, Slack and pages in your browser. Google Docs is the big exception, because it draws its text in a way macOS can’t read. You can pause Mind Reader in any app from the menu bar.</p></details>
+  <details name="faq"><summary>Does anything I write leave my Mac?</summary><p>No. What you type, copy or have on screen is processed on your Mac. Mind Reader goes online to check for updates and licences, download models, send feedback you submit and, if you turn it on, send a usage report. That report carries a random install ID, app names, timings, counts and settings, never your text.</p></details>
+  <details name="faq"><summary>What about passwords?</summary><p>It doesn’t suggest in password fields, and it ignores copied items that your password manager marks as private. If you allow screen reading, it takes in the text of the window you’re writing in, so pause it in apps where you’d rather it didn’t.</p></details>
+  <details name="faq"><summary>Will it change my text or my undo history?</summary><p>Not until you accept a suggestion. The grey words are drawn on top of the app, never inside your document. Ignore them and they go away.</p></details>
+  <details name="faq"><summary>What does it cost?</summary><p>Nothing is locked, and you don’t need an account. If you’d like to support the work, there is a subscription for €1.60 a month or €11.30 a year, plus local tax.</p></details>
+  <details name="faq"><summary>Why isn’t it in the App Store?</summary><p>Apps there run in a sandbox that doesn’t allow the Accessibility features Mind Reader depends on. It is signed and notarized by Apple instead, and tells you in the menu bar when there is an update.</p></details>
+  <details name="faq"><summary>How do I remove it?</summary><p>Uninstall, under General in its settings, moves the app to the Trash. Models and learned phrases stay in a folder called com.leonardoeloi.mindreader, in Application Support. Delete it to remove those too.</p></details>
+</div></section>
+<footer class="w"><span>Mind Reader, by Leonardo Eloi. Signed and notarized by Apple.</span><a id="foot-releases" href="https://github.com/leonardoeloi/mind-reader/releases">All releases</a></footer>
+</div>
+</main>
 
 <script>
-  /* ---- Theme toggle ---- */
-  (function(){
-    var btn=document.getElementById("theme-toggle");
-    function label(t){return t==="dark"?"Switch to light theme":"Switch to dark theme";}
-    function apply(t){
-      document.documentElement.setAttribute("data-theme",t);
-      if(btn)btn.setAttribute("aria-label",label(t));
-      try{localStorage.setItem("mr-theme",t);}catch(e){}
-    }
-    // correct the initial aria-label to match the theme actually resolved in <head>
-    var cur0=document.documentElement.getAttribute("data-theme")==="light"?"light":"dark";
-    if(btn)btn.setAttribute("aria-label",label(cur0));
-    if(btn)btn.addEventListener("click",function(){
-      var cur=document.documentElement.getAttribute("data-theme")==="light"?"light":"dark";
-      apply(cur==="light"?"dark":"light");
-    });
-    // enable smooth color transitions only after first paint
-    requestAnimationFrame(function(){requestAnimationFrame(function(){
-      if(!window.matchMedia||!window.matchMedia("(prefers-reduced-motion:reduce)").matches){
-        document.documentElement.classList.add("tr");
-      }
-    });});
-  })();
-
-  /* ---- Download: the human installer is the BRANDED .dmg (drag-to-Applications) of the current
-     version. The appcast .zip is used ONLY by Sparkle's in-app auto-updater, never as the human
-     download. The DMG URL is derived from the appcast version so it always matches the latest. ---- */
+  /* release.sh rewrites the version in this file on every release; the appcast keeps it right in between. */
   var DL_BASE = "https://github.com/leonardoeloi/mind-reader/releases/download/v0.1.203/";
-  var DOWNLOAD_URL = DL_BASE + "MindReader-0.1.203.dmg";   // fallback (release.sh keeps the version current)
-  var RELEASES_URL = "https://github.com/leonardoeloi/mind-reader/releases";
-  function setDownload(url){["nav-dl","hero-dl","install-dl","final-dl"].forEach(function(id){var e=document.getElementById(id);if(e)e.setAttribute("href",url);});}
-  function setReleases(url){["releases-link","foot-releases"].forEach(function(id){var e=document.getElementById(id);if(e)e.setAttribute("href",url);});}
-  setDownload(DOWNLOAD_URL); setReleases(RELEASES_URL);
-
-  fetch("appcast.xml",{cache:"no-store"}).then(function(r){return r.ok?r.text():Promise.reject();}).then(function(xml){
-    var item=new DOMParser().parseFromString(xml,"application/xml").getElementsByTagName("item")[0];
-    if(!item)return;
-    var vEl=item.getElementsByTagName("sparkle:shortVersionString")[0]||item.getElementsByTagName("title")[0];
-    if(vEl&&vEl.textContent.trim()){var v=vEl.textContent.trim();
-      setDownload(DL_BASE+"MindReader-"+v+".dmg");
-      ["ver","ver-hero","ver-nav"].forEach(function(id){var e=document.getElementById(id);if(e)e.textContent=v;});}
-  }).catch(function(){});
-
-  var nav=document.getElementById("nav");
-  window.addEventListener("scroll",function(){nav.classList.toggle("scrolled",window.scrollY>12);},{passive:true});
-
-  var io=new IntersectionObserver(function(entries){
-    entries.forEach(function(en){if(en.isIntersecting){en.target.classList.add("in");io.unobserve(en.target);}});
-  },{threshold:.12});
-  document.querySelectorAll(".reveal").forEach(function(el,i){el.style.transitionDelay=(Math.min(i%3,3)*80)+"ms";io.observe(el);});
-
-  /* FAQ accordion — with ARIA state for assistive tech */
-  document.querySelectorAll(".faq-item").forEach(function(item,idx){
-    var q=item.querySelector(".faq-q"),a=item.querySelector(".faq-a"),pm=item.querySelector(".pm");
-    var aid="faq-a-"+(idx+1);
-    a.id=aid; q.setAttribute("aria-controls",aid); q.setAttribute("aria-expanded","false");
-    if(pm)pm.setAttribute("aria-hidden","true");
-    q.addEventListener("click",function(){
-      var open=item.classList.contains("open");
-      document.querySelectorAll(".faq-item.open").forEach(function(o){
-        o.classList.remove("open");o.querySelector(".faq-a").style.maxHeight=null;
-        o.querySelector(".faq-q").setAttribute("aria-expanded","false");
-      });
-      if(!open){item.classList.add("open");a.style.maxHeight=a.scrollHeight+"px";q.setAttribute("aria-expanded","true");}
-    });
-  });
-
-  /* live ghost-text demo — faithful to the app: an inline ghost suggestion that
-     fades toward grey by confidence (the fade IS the confidence), with the caret
-     sitting between your text and the suggestion. Accepted with Tab (next word,
-     chainable) or ` (the whole line at once); dismissed with esc. */
-  (function(){
-    var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches;
-    var typedEl=document.getElementById("demo-typed"),
-        ghostEl=document.getElementById("demo-ghost"),
-        hint=document.getElementById("key-hint"),
-        kTab=document.getElementById("k-tab"),
-        kLine=document.getElementById("k-line"),
-        kEsc=document.getElementById("k-esc");
-    var scenes=[
-      {base:"Following up on yesterday's roadmap sync. ", ghost:"Can you share your Q3 capacity estimate before Friday's planning session?", act:["tab","tab","tab","line"]},
-      {base:"The acceptance criteria for this story should ", ghost:"cover the empty state, loading errors, and the offline edge case.", act:["line"]},
-      {base:"Quick update on the launch timeline. ", ghost:"We're targeting September 12 and need design sign-off by next Thursday.", act:["tab","tab","esc"]},
-      {base:"I'll add this to the sprint backlog ", ghost:"and flag it for prioritisation in tomorrow's refinement session.", act:["tab","tab","tab","line"]}
-    ];
-    function fade(words){
-      var n=words.length;
-      return words.map(function(w,i){
-        var t=n<=1?0:i/(n-1);
-        var op=(0.96-t*0.6).toFixed(3);
-        return '<span style="opacity:'+op+'">'+w+'</span>';
-      }).join(" ");
-    }
-    if(reduce){typedEl.textContent=scenes[0].base;ghostEl.innerHTML=fade(scenes[0].ghost.split(" "));hint.classList.add("show");return;}
-    function sleep(ms){return new Promise(function(r){setTimeout(r,ms);});}
-    function press(el){return new Promise(function(r){if(!el){r();return;}el.classList.add("press");setTimeout(function(){el.classList.remove("press");r();},170);});}
-    async function accept(s){
-      var words=s.ghost.split(" "),kept=[];
-      for(var a=0;a<s.act.length;a++){
-        var action=s.act[a];
-        if(action==="tab"){
-          await press(kTab);
-          kept.push(words.shift());
-          typedEl.textContent=s.base+kept.join(" ")+(words.length?" ":"");
-          ghostEl.innerHTML=fade(words);
-          await sleep(340);
-        }else if(action==="line"){
-          await press(kLine);
-          typedEl.textContent=s.base+kept.concat(words).join(" ");
-          ghostEl.innerHTML="";words=[];
-          await sleep(160);
-        }else if(action==="esc"){
-          await press(kEsc);
-          ghostEl.innerHTML="";words=[];
-          await sleep(160);
-        }
-      }
-    }
-    var si=0;
-    async function run(){
-      while(true){
-        var s=scenes[si];
-        typedEl.textContent="";ghostEl.innerHTML="";hint.classList.remove("show");
-        for(var i=0;i<s.base.length;i++){typedEl.textContent=s.base.slice(0,i+1);await sleep(24+Math.random()*42);}
-        await sleep(300);
-        var words=s.ghost.split(" ");
-        for(var w=0;w<words.length;w++){ghostEl.innerHTML=fade(words.slice(0,w+1));if(w===0)hint.classList.add("show");await sleep(72);}
-        await sleep(620);
-        await accept(s);
-        await sleep(1500);
-        hint.classList.remove("show");
-        await sleep(520);
-        si=(si+1)%scenes.length;
-      }
-    }
-    run();
-  })();
-
-  /* Insights figure — activity heatmap (g4 = quiet → busiest tier accented, matching the app's Insights). */
-  (function(){
-    var heat=document.getElementById('fv-heat'); if(!heat) return;
-    var ramp=['var(--g4)','var(--g3)','var(--g2)','var(--g1)','var(--accent)'];
-    var seed=[2,3,1,0,2,3,1, 3,2,4,1,2,0,3, 1,2,3,2,4,1,2, 0,3,2,1,3,2,4, 2,1,3,0,2,3,1];
-    var html='';
-    for(var w=0;w<16;w++){ html+='<span class="col">';
-      for(var d=0;d<7;d++){ var lvl=seed[(w*7+d)%seed.length]; html+='<i style="background:'+ramp[lvl]+'"></i>'; }
-      html+='</span>'; }
-    heat.innerHTML=html;
-  })();
+  var DOWNLOAD_URL = DL_BASE + "MindReader-0.1.203.dmg";
+  fetch("appcast.xml", { cache: "no-cache" }).then(function (r) { return r.ok ? r.text() : Promise.reject(); }).then(function (xml) {
+    var item = new DOMParser().parseFromString(xml, "application/xml").getElementsByTagName("item")[0];
+    var tag = item && item.getElementsByTagName("sparkle:shortVersionString")[0], v = tag && tag.textContent.trim();
+    if (!/^\d+\.\d+\.\d+$/.test(v || "")) return;
+    ["nav-dl", "hero-dl", "install-dl", "final-dl"].forEach(function (id) { document.getElementById(id).href = "https://github.com/leonardoeloi/mind-reader/releases/download/v" + v + "/MindReader-" + v + ".dmg"; });
+    ["ver", "ver-hero"].forEach(function (id) { document.getElementById(id).textContent = v; });
+  }).catch(function () {});
 </script>
+<script src="site/predict.js" defer></script><script src="site/demo.js" defer></script><script src="site/site.js" defer onerror="document.documentElement.classList.remove('js')"></script>
 </body>
 </html>

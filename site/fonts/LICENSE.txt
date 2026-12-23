@@ -1,0 +1,2 @@
+Schibsted Grotesk, Hanken Grotesk and IBM Plex Mono are licensed under the SIL Open Font License 1.1.
+https://openfontlicense.org . Files are the latin subsets served by Google Fonts, fetched 2026-12-23.
