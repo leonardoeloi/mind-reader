@@ -87,7 +87,7 @@ Apps there run in a sandbox that doesn't allow the Accessibility features Mind R
 <details>
 <summary><strong>How do I remove it?</strong></summary>
 
-Uninstall, under General in its settings, moves the app to the Trash. Models and learned phrases stay in `~/Library/Application Support/com.leonardoeloi.mindreader`. Delete that folder to remove those too.
+Uninstall, under General in its settings, moves the app to the Trash. Models and learned phrases stay in `~/Library/Application Support`, in the folder whose name ends in `.mindreader`. Delete that folder to remove those too.
 </details>
 
 ## About this repository

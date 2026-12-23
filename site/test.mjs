@@ -9,6 +9,8 @@ assert.match(html, /<span id="ver-hero">[\d.]+</); assert.match(html, /var DL_BA
 const next = html.replace(/(<span id="ver(-hero)?">)[^<]*/g, '$19.9.9').replace(/(releases\/download\/)v\d+\.\d+\.\d+\//g, '$1v9.9.9/').replace(/(MindReader-)[0-9.]+(\.dmg)/g, '$19.9.9$2');
 assert.ok(!next.includes(V), 'a release leaves no trace of the old version'); assert.equal(next.match(/MindReader-9\.9\.9\.dmg/g).length, 5);
 assert.ok(!/noindex/.test(html), 'search engines may list the page');
+// no personal details in public text; the repository address is the only place the account name may appear
+for (const f of ['index.html', 'README.md', 'stats.html']) assert.ok(!/leonardo|eloi|gmail/i.test(readFileSync(new URL(f, root), 'utf8').replace(/leonardoeloi\/mind-reader/g, '')), 'personal details in ' + f);
 for (const id of ['nav-dl', 'hero-dl', 'install-dl', 'final-dl', 'releases-link', 'foot-releases']) assert.equal(html.split(`id="${id}"`).length, 2, id);
 
 const type = { html: 'text/html', css: 'text/css', js: 'text/javascript', xml: 'text/xml', woff2: 'font/woff2', png: 'image/png', jpg: 'image/jpeg' };
