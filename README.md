@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://leonardoeloi.github.io/mind-reader/"><img src="site/og.jpg" alt="Your Mac knows how that sentence ends. Mind Reader." width="100%"></a>
+<a href="https://getmindreader.com/"><img src="site/og.jpg" alt="Your Mac knows how that sentence ends. Mind Reader." width="100%"></a>
 
 <br><br>
 
@@ -9,7 +9,7 @@
 ![Runs on your Mac](https://img.shields.io/badge/runs-on_your_Mac-0a0a0b?style=flat-square)
 ![Version](https://img.shields.io/badge/version-0.1.203-0a0a0b?style=flat-square)
 
-### [Download for Mac](https://github.com/leonardoeloi/mind-reader/releases/download/v0.1.203/MindReader-0.1.203.dmg) &nbsp;·&nbsp; [Website](https://leonardoeloi.github.io/mind-reader/) &nbsp;·&nbsp; [All releases](https://github.com/leonardoeloi/mind-reader/releases)
+### [Download for Mac](https://github.com/leonardoeloi/mind-reader/releases/download/v0.1.203/MindReader-0.1.203.dmg) &nbsp;·&nbsp; [Website](https://getmindreader.com/) &nbsp;·&nbsp; [All releases](https://github.com/leonardoeloi/mind-reader/releases)
 
 </div>
 
@@ -97,6 +97,6 @@ This is the public home of Mind Reader. The app's source lives elsewhere. Here y
 - the website: [`index.html`](index.html) and [`site/`](site), served by GitHub Pages
 - the update feed that the app reads: [`appcast.xml`](appcast.xml)
 - the downloads: [releases](https://github.com/leonardoeloi/mind-reader/releases)
-- [download counts](https://leonardoeloi.github.io/mind-reader/stats.html), updated daily
+- [download counts](https://getmindreader.com/stats.html), updated daily
 
 The website has no build step and no dependencies. `node site/test.mjs` checks it, and needs Playwright.
