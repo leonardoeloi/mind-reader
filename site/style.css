@@ -19,6 +19,9 @@ h2{font-size:clamp(42px,7vw,132px);line-height:.98}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .skip{position:fixed;z-index:40;left:16px;top:-80px;background:var(--fg);color:var(--bg);padding:12px 18px;border-radius:99px;font-weight:500}.skip:focus{top:16px}
 :focus-visible{outline:2.5px solid var(--blue);outline-offset:5px;border-radius:12px}
+/* the logo of another app stands before its name, and only there; site/apps.webp holds the seven of them side by side */
+.app{white-space:nowrap}.app::before{content:"";display:inline-block;width:1.3em;height:1.3em;margin-right:.14em;vertical-align:-.29em;background:url(apps.webp) calc(var(--n)*100%/6) 0/700% 100%}
+[data-app=Mail]{--n:0}[data-app=Slack]{--n:1}[data-app=Safari]{--n:2}[data-app=Chrome]{--n:3}[data-app=Notes]{--n:4}[data-app=Pages]{--n:5}[data-app=Terminal]{--n:6}[data-app="Menu bar"]::before{display:none}[data-app=Safari]::before{margin-right:.02em}.wbar .app{display:flex;align-items:center;gap:4px}.day .app::before{filter:drop-shadow(0 .5px 1px rgb(40 32 16/.34))}
 .sub{font-size:clamp(18px,1.6vw,22px);line-height:1.46;color:var(--fg2);max-width:32em;margin-top:28px;text-wrap:pretty}
 .fine{font-size:15px;color:var(--muted)}
 section{padding-top:clamp(120px,15.5vw,250px);position:relative}
@@ -93,7 +96,7 @@ canvas{display:block}
 .stage canvas{position:absolute;inset:0 0 auto;width:100%;height:calc(100% - var(--ch,230px) + 60px);z-index:-1;opacity:0;transition:opacity .9s var(--out);-webkit-mask:linear-gradient(#000 88%,transparent);mask:linear-gradient(#000 88%,transparent)}.js .stage canvas{clip-path:inset(var(--mt,0) var(--ml,0) 0 round 20px 20px 0 0)}canvas.live{opacity:1!important}
 canvas.nogl{opacity:1!important;background:radial-gradient(50% 24% at 45% 72%,#4a4a4e,transparent)}
 h1{font-size:clamp(47px,min(8.4vw,17svh),184px);text-align:center;line-height:.94;letter-spacing:-.05em;padding-inline:16px;--gr:min(58vw,820px);--far:#7d7b75}
-.stage .sub{margin-top:clamp(14px,2.2svh,24px);text-align:center;padding-inline:20px;max-width:none}
+.stage .sub{margin-top:clamp(14px,2.2svh,24px);text-align:center;padding-inline:20px;max-width:none;text-wrap:balance}
 /* The Mac: the scene plays on its screen, and its rim catches the lamp */
 .mac{flex:1;display:flex;flex-direction:column;align-items:center;width:min(var(--w),100% - clamp(14px,7vw,110px));margin-top:clamp(18px,3svh,34px);padding-bottom:clamp(22px,3.4svh,34px);border:9px solid #050506;border-bottom-width:13px;border-radius:29px 29px 12px 12px}
 .glass{position:absolute;inset:0;z-index:-2;border-radius:20px 20px 0 0;background:var(--bg)}.mac.lit{background:none;box-shadow:0 0 0 1px #2b2b2f}.mac.lit::before{inset:-11px;border-radius:31px 31px 13px 13px;padding:2px}.mac.lit::after{border-radius:20px 20px 0 0;z-index:-1}
@@ -226,7 +229,7 @@ footer{margin-top:clamp(100px,12vw,180px);padding:26px 0 40px;display:flex;flex-
 @media(max-width:900px){.js .g{--far:#bebdb7}h1{--gr:130vw;--far:#98978f}.day #install{margin-top:-27vh}.two,.led,#need,#questions,.steps{grid-template-columns:minmax(0,1fr)}.bar{gap:18px}.bar>a:not(.brand):not(.btn){display:none}.nav.shut .bar{width:min(400px,100% - 28px)}.scene{min-height:0}.steps li::before{margin-bottom:34px}
  .stagew{grid-template-columns:minmax(0,1fr);align-content:center;gap:34px;padding-block:84px 96px}.win{height:44vh;justify-self:stretch}.win[data-on="5"]{height:40vh;width:100%}
  .hold{align-items:flex-start;padding-top:15vh}.halo{width:900px;height:900px;left:-450px;top:-450px}}
-@media(max-width:700px){.stage{padding-top:96px}.composer{border-radius:24px;width:calc(100% - 14px)}.composer .field{font-size:18.5px;min-height:5.7em}.menu{gap:12px;padding:0 13px}.menu span:nth-of-type(n+3):not(.mini,.tally,:last-child),.menu span b{display:none}.tally{margin-left:-6px}.composer .doc{padding:20px 22px 6px}.ks{padding:12px 13px 13px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px 7px}.ks button{font-size:14px;gap:8px;flex-direction:column;padding:9px 2px 10px;white-space:nowrap}.ks .btn{margin:0;grid-column:1/-1;justify-content:center}
+@media(max-width:700px){.stage{padding-top:96px}.stage .sub{font-size:17px;padding-inline:10px}.composer{border-radius:24px;width:calc(100% - 14px)}.composer .field{font-size:18.5px;min-height:5.7em}.menu{gap:12px;padding:0 13px}.menu span:nth-of-type(n+3):not(.mini,.tally,:last-child),.menu span b{display:none}.tally{margin-left:-6px}.composer .doc{padding:20px 22px 6px}.ks{padding:12px 13px 13px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px 7px}.ks button{font-size:14px;gap:8px;flex-direction:column;padding:9px 2px 10px;white-space:nowrap}.ks .btn{margin:0;grid-column:1/-1;justify-content:center}
  .scene{padding:22px 20px 26px;gap:12px}.bub{max-width:100%}.src{grid-column:1/-1}.note{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.src{padding:13px 17px}.outl{min-height:8.2em}dl div{grid-template-columns:minmax(0,1fr);gap:2px}.seg{border-radius:28px}.seg label{padding:10px 14px;font-size:16.5px}.rail{gap:4px}.combo .kc{height:62px;font-size:23px;border-radius:16px}.combo{gap:9px}.js #apps{height:480vh}
  .js #say{height:260vh}.js #edge{height:270vh}.js #dusk{height:290vh}h1 br,.last br{display:none}h1{text-wrap:balance}details p{padding-right:0}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}

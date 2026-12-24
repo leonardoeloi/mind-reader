@@ -388,7 +388,7 @@ void main(){vec2 q=(gl_FragCoord.xy*2.-R)/R.y;float near=9.;for(int i=0;i<${N};i
     return [[at("Mail", 0, w), at("Pages", 2, w), ["Terminal", 3, 'git commit -m "fix', 'the login test"']], [at("Slack", 1, chat), at("Mail", 0, w)], [["Até", "amanhã"], ["À", "demain"], ["Hasta", "mañana"], ["Bis", "morgen"], ["A", "domani"], ["See you", "tomorrow"]].map(l => ["Pages", 2, ...l]),
       ["teh", "the", ":coffee:", "☕️", "/sig", "Best, Ana"].map(x => ["Notes", 6, x, ""]), [at("Mail", 0, w)], [["Menu bar", 5, sum.words + (sum.words === 1 ? " word" : " words"), "so far"]]][i];
   };
-  const look = () => { const [name, face, a, b] = place6.looks[place6.j]; place6.t = 0; recast(line, b ? a + " " + b : a, a.split(" ").length, () => { win.dataset.on = place6.i === 4 ? 4 : face; $("#wname").textContent = name; }); };
+  const look = () => { const [name, face, a, b] = place6.looks[place6.j]; place6.t = 0; recast(line, b ? a + " " + b : a, a.split(" ").length, () => { win.dataset.on = place6.i === 4 ? 4 : face; const app = $("#wname"); app.textContent = app.dataset.app = name; }); };
   const setApp = i => { if (i === place6.i) return; place6.i = i; place6.j = 0; place6.looks = looksOf(i); caps.forEach((c, k) => c.classList.toggle("on", k === i)); look(); };
   const appStep = dt => { const r = apps.getBoundingClientRect(); setApp(Math.min(5, Math.floor(clamp(-r.top / (r.height - vh)) * 6))); if ((place6.t += dt) > (place6.i === 3 ? 1.7 : 2.7) && place6.looks.length > 1) { place6.j = (place6.j + 1) % place6.looks.length; look(); } };
 

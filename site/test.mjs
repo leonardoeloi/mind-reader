@@ -13,7 +13,7 @@ assert.ok(!/noindex/.test(html), 'search engines may list the page');
 for (const f of ['index.html', 'README.md', 'stats.html']) assert.ok(!/leonardo|eloi|gmail/i.test(readFileSync(new URL(f, root), 'utf8').replace(/leonardoeloi\/mind-reader/g, '')), 'personal details in ' + f);
 for (const id of ['nav-dl', 'hero-dl', 'install-dl', 'final-dl', 'releases-link', 'foot-releases']) assert.equal(html.split(`id="${id}"`).length, 2, id);
 
-const type = { html: 'text/html', css: 'text/css', js: 'text/javascript', json: 'application/json', xml: 'text/xml', woff2: 'font/woff2', png: 'image/png', jpg: 'image/jpeg' };
+const type = { html: 'text/html', css: 'text/css', js: 'text/javascript', json: 'application/json', xml: 'text/xml', woff2: 'font/woff2', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' };
 const web = createServer((q, r) => { try { const f = new URL('.' + q.url.replace('/mind-reader', '').split('?')[0].replace(/\/$/, '/index.html'), root), d = readFileSync(f); r.writeHead(200, { 'content-type': type[f.pathname.split('.').pop()] }).end(d); } catch { r.writeHead(404).end(); } }).listen(0);
 const home = `http://localhost:${web.address().port}/mind-reader/`;
 const b = await chromium.launch({ channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu'] });
@@ -45,6 +45,13 @@ for (const [w, h] of [[1280, 800], [768, 1024], [360, 740]]) {
   for (; n < 60; n++) { await p.keyboard.press('Tab'); await p.waitForTimeout(60); const r = await p.evaluate(() => { const e = document.activeElement; if (e === document.body) return null; const f = e.type === 'radio' ? e.parentNode : e, q = f.getBoundingClientRect(); return { top: q.top | 0, sy: scrollY | 0, id: e.id || e.textContent.slice(0, 20) || e.name, ok: q.bottom > 0 && q.top < innerHeight && getComputedStyle(f).visibility === 'visible' }; }); if (!r) break; if (!r.ok) lost.push([w, r.id, r.top, r.sy].join(' ')); }
   assert.ok(n > 20 && n < 60, 'Tab reaches the end: ' + n); assert.deepEqual(lost, [], 'focus stays visible');
   assert.deepEqual(p.err, []); assert.deepEqual(p.out, [], 'no outside requests'); await p.context().close(); console.log(w, 'ok');
+}
+{ // every app that is named wears its own logo: the names in the page, and those the window takes on. The order is that of site/apps.webp
+  const p = await open({ viewport: { width: 1280, height: 800 } }), order = ['Mail', 'Slack', 'Safari', 'Chrome', 'Notes', 'Pages', 'Terminal'], js = readFileSync(new URL('site/site.js', root), 'utf8');
+  const worn = () => p.evaluate(async () => { const i = new Image(); i.src = 'site/apps.webp'; await i.decode(); return [...document.querySelectorAll('.app')].map(e => { const s = getComputedStyle(e, '::before'); return [e.dataset.app, s.backgroundImage.includes('apps.webp') && s.display !== 'none' && i.naturalWidth === 7 * i.naturalHeight ? +s.getPropertyValue('--n') : -1]; }); }), own = names => names.map(n => [n, order.indexOf(n)]);
+  assert.deepEqual(await worn(), own(['Mail', 'Slack', 'Safari', 'Chrome', 'Mail', 'Slack', 'Mail', 'Mail', 'Notes', 'Slack', 'Safari', 'Chrome']));
+  const taken = [...new Set([...js.matchAll(/at\("(\w+)"|\["(Terminal|Pages|Notes)"/g)].map(m => m[1] || m[2]))]; assert.deepEqual(taken.sort(), ['Mail', 'Notes', 'Pages', 'Slack', 'Terminal']);
+  for (const n of taken) { await p.evaluate(n => { document.querySelector('#wname').dataset.app = n; }, n); assert.deepEqual((await worn())[4], own([n])[0]); } await p.context().close(); console.log('logos ok');
 }
 { // the visitor writes the page: type, then nothing but Tab, down to the download
   const p = await open({ viewport: { width: 1440, height: 900 } }), at = () => p.evaluate(() => ({ y: scrollY, id: document.activeElement.id, armed: document.querySelector('#pen').classList.contains('armed') })), rest = async () => { for (let y = -1, n; (n = (await at()).y) !== y; y = n) await p.waitForTimeout(140); };

@@ -20,7 +20,7 @@
 <link rel="preload" href="site/fonts/hanken.woff2" as="font" type="font/woff2" crossorigin>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Mind Reader","applicationCategory":"UtilitiesApplication","operatingSystem":"macOS 14 or later, Apple silicon","url":"https://getmindreader.com/","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
 <script>document.documentElement.classList.add("js")</script>
-<link rel="stylesheet" href="site/style.css?3">
+<link rel="stylesheet" href="site/style.css?4">
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
@@ -33,7 +33,7 @@
 <header class="stage" id="top">
   <canvas id="plain" aria-hidden="true"></canvas>
   <h1 class="g">Your Mac knows how <br>that sentence ends.</h1>
-  <p class="sub">Autocomplete for Mail, Slack, your browser and most other Mac apps.</p>
+  <p class="sub">Autocomplete for <span class="app" data-app="Mail">Mail</span>, <span class="app" data-app="Slack">Slack</span>, <span class="app" data-app="Safari"><span class="app" data-app="Chrome">your browser</span></span> and most other Mac apps.</p>
   <div class="mac lit" id="mac"><i class="glass" aria-hidden="true"></i><div class="menu" aria-hidden="true"><b>Mail</b><span>File</span><span>Edit</span><span>View</span><span>Message</span><span class="mini"><i></i><i></i><i></i><i></i></span><span class="tally" id="tally">0</span><span id="clock"><b>Fri</b> 14:20</span></div><i class="notch" aria-hidden="true"></i>
   <div class="composer lit demo" id="demo">
     <div class="doc"><span class="try" aria-hidden="true">Type here to try it</span><div class="field"><div data-mirror aria-hidden="true"></div><textarea rows="1" spellcheck="false" autocomplete="off" autocapitalize="sentences" aria-label="Try Mind Reader. While grey text shows, Tab keeps the next word, the backtick key keeps all of it and Escape hides it." placeholder="Type “Thanks for” or “Can we”"></textarea></div></div>
@@ -79,13 +79,13 @@
 
 <section class="w" id="quiet"><h2 class="g" data-cut="3">It stays out <br>of the way</h2></section>
 <section class="pin" id="apps"><div class="stick"><div class="w stagew">
-  <div class="win lit" id="win" aria-hidden="true"><div class="wbar"><i></i><i></i><i></i><b id="wname">Mail</b><span class="mini"><i></i><i></i><i></i><i></i></span><span class="tally">0</span></div>
+  <div class="win lit" id="win" aria-hidden="true"><div class="wbar"><i></i><i></i><i></i><b class="app" id="wname" data-app="Mail">Mail</b><span class="mini"><i></i><i></i><i></i><i></i></span><span class="tally">0</span></div>
     <p class="line" id="line">Thanks for getting back to me so quickly.</p>
     <div class="combo"><kbd class="kc">⌃</kbd><kbd class="kc">⌥</kbd><kbd class="kc">⌘</kbd><kbd class="kc">L</kbd></div>
     <div class="bars"><i style="--h:18%;--i:0"></i><i style="--h:26%;--i:1"></i><i style="--h:22%;--i:2"></i><i style="--h:34%;--i:3"></i><i style="--h:30%;--i:4"></i><i style="--h:46%;--i:5"></i><i style="--h:38%;--i:6"></i><i style="--h:52%;--i:7"></i><i style="--h:48%;--i:8"></i><i style="--h:64%;--i:9"></i><i style="--h:58%;--i:10"></i><i style="--h:72%;--i:11"></i><i style="--h:66%;--i:12"></i><i style="--h:84%;--i:13"></i><i style="--h:78%;--i:14"></i><i style="--h:96%;--i:15"></i></div></div>
   <ol class="caps" id="caps">
     <li><h3>Looks like your text</h3><p>Same size and typeface as the field you’re in. Until you accept, nothing is added to your document or undo history.</p></li>
-    <li><h3>A tone for each app</h3><p>Short and lowercase in Slack, complete sentences in Mail. You write the instructions.</p></li>
+    <li><h3>A tone for each app</h3><p>Short and lowercase in <span class="app" data-app="Slack">Slack</span>, complete sentences in <span class="app" data-app="Mail">Mail</span>. You write the instructions.</p></li>
     <li><h3>Eleven languages</h3><p>English, Portuguese, Spanish, French, Italian, German, Dutch, Catalan, Galician, Romanian and Polish. Tell it which ones you use.</p></li>
     <li><h3>Extras you can try</h3><p>Autocorrect, :emoji: names and /shortcuts for text you repeat. All off until you want them.</p></li>
     <li><h3>Pause it anywhere</h3><p>In one app, on one site or for a while. <span class="vh">Control Option Command L</span><span aria-hidden="true">⌃⌥⌘L</span> switches it off everywhere.</p></li>
@@ -111,7 +111,7 @@
   <dl><div><dt>Mac</dt><dd>Apple silicon, M1 or newer, with 8 GB of memory</dd></div><div><dt>System</dt><dd>macOS 14 Sonoma or later</dd></div><div><dt>Download</dt><dd>72 MB for the app, then 1.1 or 3.5 GB for the model</dd></div><div><dt>Doesn’t work in</dt><dd>Google Docs, which hides its text from macOS</dd></div><div><dt>Version</dt><dd><span id="ver">0.1.203</span> <a id="releases-link" href="https://github.com/leonardoeloi/mind-reader/releases">All releases</a></dd></div></dl>
 </section>
 <section class="w" id="questions"><h2 class="g">Good questions</h2><div class="faq">
-  <details name="faq"><summary>Which apps does it work in?</summary><p>Standard text fields in most Mac apps, including Mail, Notes, Slack and pages in your browser. Google Docs is the big exception, because it draws its text in a way macOS can’t read. You can pause Mind Reader in any app from the menu bar.</p></details>
+  <details name="faq"><summary>Which apps does it work in?</summary><p>Standard text fields in most Mac apps, including <span class="app" data-app="Mail">Mail</span>, <span class="app" data-app="Notes">Notes</span>, <span class="app" data-app="Slack">Slack</span> and pages in <span class="app" data-app="Safari"><span class="app" data-app="Chrome">your browser</span></span>. Google Docs is the big exception, because it draws its text in a way macOS can’t read. You can pause Mind Reader in any app from the menu bar.</p></details>
   <details name="faq"><summary>Does anything I write leave my Mac?</summary><p>No. What you type, copy or have on screen is processed on your Mac. Mind Reader goes online to check for updates and licences, download models, send feedback you submit and, if you turn it on, send a usage report. That report carries a random install ID, app names, timings, counts and settings, never your text.</p></details>
   <details name="faq"><summary>What about passwords?</summary><p>It doesn’t suggest in password fields, and it ignores copied items that your password manager marks as private. If you allow screen reading, it takes in the text of the window you’re writing in, so pause it in apps where you’d rather it didn’t.</p></details>
   <details name="faq"><summary>Will it change my text or my undo history?</summary><p>Not until you accept a suggestion. The grey words are drawn on top of the app, never inside your document. Ignore them and they go away.</p></details>
@@ -135,6 +135,6 @@
     ["ver", "ver-hero"].forEach(function (id) { document.getElementById(id).textContent = v; });
   }).catch(function () {});
 </script>
-<script src="site/predict.js?3" defer></script><script src="site/demo.js?3" defer></script><script src="site/site.js?3" defer onerror="document.documentElement.classList.remove('js')"></script>
+<script src="site/predict.js?3" defer></script><script src="site/demo.js?3" defer></script><script src="site/site.js?4" defer onerror="document.documentElement.classList.remove('js')"></script>
 </body>
 </html>
