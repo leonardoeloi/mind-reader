@@ -1,301 +1,120 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mind Reader — adoção</title>
-<meta name="description" content="Downloads e adoção do Mind Reader por versão. Sem telemetria.">
-<link rel="icon" type="image/png" href="mindreader-icon.png">
-<link rel="apple-touch-icon" href="mindreader-icon.png">
-<script>(function(){var t;try{t=localStorage.getItem("mr-theme")}catch(e){}if(!t)t=matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";if(t==="light")document.documentElement.setAttribute("data-theme","light")})();</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&family=Hanken+Grotesk:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mind Reader: download counts</title>
+<meta name="description" content="How many times each version of Mind Reader has been downloaded, counted once a day.">
+<link rel="canonical" href="https://getmindreader.com/stats.html">
+<meta name="theme-color" content="#0a0a0b">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://getmindreader.com/stats.html">
+<meta property="og:title" content="Mind Reader: download counts">
+<meta property="og:description" content="Every version of Mind Reader, and how often it was downloaded.">
+<meta property="og:image" content="https://getmindreader.com/site/og.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A glowing text caret lighting rows of dark capsules, under the words: Your Mac knows how that sentence ends.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="mindreader-icon.png"><link rel="apple-touch-icon" href="mindreader-icon.png">
+<link rel="preload" href="site/fonts/schibsted.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="site/fonts/hanken.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site/style.css?2">
 <style>
-  :root{
-    --bg:#0a0a0b; --surface:#18181c; --fg:#f4f3ef; --fg-2:#c9c8c3; --muted:#94938e;
-    --line:rgba(244,243,239,.09); --line-2:rgba(244,243,239,.17);
-    --g0:#f4f3ef; --g1:#b7b6b1; --g2:#8c8b88; --g3:#626166; --g4:#45444a;
-    --disp:"Schibsted Grotesk",system-ui,sans-serif;
-    --sans:"Hanken Grotesk",system-ui,sans-serif;
-    --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,monospace;
-  }
-  :root[data-theme="light"]{
-    --bg:#F4F2ED; --surface:#FBFAF7; --fg:#15130F; --fg-2:#403D37; --muted:#6B6862;
-    --line:#DCD8CF; --line-2:#C7C2B6;
-    --g0:#15130F; --g1:#4A4742; --g2:#716d64; --g3:#B4B0A6; --g4:#DAD6CC;
-  }
-  *{box-sizing:border-box;margin:0}
-  html{scroll-behavior:smooth}
-  body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.6;
-    -webkit-font-smoothing:antialiased;padding:40px 24px 72px;transition:background .25s,color .25s}
-  .wrap{max-width:920px;margin:0 auto}
-  a{color:var(--fg);text-decoration:none;border-bottom:1px solid var(--line-2);transition:border-color .2s}
-  a:hover{border-color:var(--fg)}
-
-  /* Header */
-  header{display:flex;align-items:center;gap:14px;margin-bottom:6px}
-  .mark{width:46px;height:46px;border-radius:11px;background:var(--surface);border:1px solid var(--line-2);
-    display:flex;align-items:center;justify-content:center;flex:none}
-  .htext{flex:1;min-width:0}
-  h1{font-family:var(--disp);font-size:1.5rem;font-weight:700;letter-spacing:-.02em;line-height:1.1}
-  .sub{color:var(--muted);font-size:.82rem;margin-top:1px}
-  .theme{appearance:none;background:var(--surface);border:1px solid var(--line-2);color:var(--fg-2);
-    width:38px;height:38px;border-radius:9px;cursor:pointer;font-size:15px;display:flex;align-items:center;
-    justify-content:center;transition:transform .2s,border-color .2s,background .2s}
-  .theme:hover{border-color:var(--fg);color:var(--fg)}
-  .theme:active{transform:scale(.95)}
-  .theme:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
-  .meta{font-family:var(--mono);font-size:.66rem;letter-spacing:.05em;color:var(--muted);
-    text-transform:uppercase;margin:14px 0 26px}
-  .meta b{color:var(--fg-2);font-weight:500}
-
-  /* Metric cards */
-  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:30px}
-  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
-  .card.hi{border-color:var(--line-2)}
-  .card .n{font-family:var(--disp);font-size:2rem;font-weight:800;letter-spacing:-.03em;line-height:1;
-    font-variant-numeric:tabular-nums;color:var(--fg)}
-  .card .l{font-family:var(--mono);font-size:.6rem;letter-spacing:.11em;text-transform:uppercase;
-    color:var(--muted);margin-top:9px;line-height:1.5}
-
-  /* Panels */
-  .panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:16px}
-  .panel h2{font-family:var(--disp);font-size:1.05rem;font-weight:600;letter-spacing:-.01em}
-  .panel .h2sub{color:var(--muted);font-size:.8rem;margin:2px 0 18px}
-  .canvas-box{position:relative}
-
-  /* Table (details) */
-  details{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-bottom:16px;overflow:hidden}
-  summary{padding:16px 22px;cursor:pointer;font-family:var(--disp);font-weight:600;font-size:1rem;
-    list-style:none;display:flex;align-items:center;justify-content:space-between;user-select:none}
-  summary::-webkit-details-marker{display:none}
-  summary .chev{font-family:var(--mono);color:var(--muted);transition:transform .25s}
-  details[open] summary .chev{transform:rotate(90deg)}
-  .tbl-scroll{padding:0 22px 18px;max-height:420px;overflow:auto}
-  table{width:100%;border-collapse:collapse;font-size:.9rem}
-  th,td{text-align:left;padding:9px 6px;border-bottom:1px solid var(--line)}
-  thead th{position:sticky;top:0;background:var(--surface);font-family:var(--mono);font-weight:400;
-    font-size:.6rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-  td.v{font-family:var(--mono);font-size:.84rem;color:var(--fg)}
-  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
-  tr.latest td{color:var(--fg)}
-  tr.latest td.v::after{content:"latest";font-family:var(--mono);font-size:.56rem;letter-spacing:.08em;
-    text-transform:uppercase;color:var(--bg);background:var(--fg);padding:1px 6px;border-radius:5px;margin-left:8px;vertical-align:1px}
-  td.muted{color:var(--muted)}
-
-  /* States */
-  .state{color:var(--muted);font-size:.9rem;padding:30px 0;text-align:center}
-  .state.err{color:#d98a8a}
-  .skeleton{color:var(--g4)}
-
-  footer{color:var(--muted);font-size:.8rem;line-height:1.7;margin-top:28px;border-top:1px solid var(--line);padding-top:20px}
-  footer .dot{color:var(--line-2);margin:0 8px}
+.nav{position:absolute}main{overflow-x:clip}main:not(.ready) .live{display:none}main:not(.ready) .words{visibility:hidden}
+.top{min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding:clamp(120px,16svh,170px) 0 clamp(60px,9svh,110px)}
+/* The heading and the capsules share one lamp: the caret after the newest version */
+.top h1{text-align:left;padding:.1em 0;margin:-.1em 0;min-height:1.14em;font-size:clamp(47px,9.4vw,184px);color:transparent;background:radial-gradient(circle max(66vw,560px) at var(--lx,80%) var(--ly,400%),#fff,#e4e3dd 45%,#a09e98) text;-webkit-background-clip:text}
+.top .sub{margin-top:clamp(14px,2svh,24px);max-width:36em}
+.words{--h:clamp(9px,1.22vw,19px);position:relative;margin-top:clamp(34px,5.4svh,60px)}
+.words::before{content:"";position:absolute;left:var(--cx,100%);top:var(--cy,100%);width:900px;height:900px;margin:-464px;border-radius:50%;background:radial-gradient(rgb(var(--lit)/.13),transparent 62%);pointer-events:none}
+.run{position:relative;padding:14px;margin:-14px;display:flex;flex-wrap:wrap;gap:calc(var(--h)*.72) calc(var(--h)*.42);
+ --near:radial-gradient(circle clamp(260px,40vw,640px) at var(--cx,100%) var(--cy,100%),#000,rgb(0 0 0/.55) 38%,rgb(0 0 0/.2));--hand:radial-gradient(circle clamp(120px,15vw,250px) at var(--mx,-999px) var(--my,-999px),#000 12%,transparent);-webkit-mask:var(--near),var(--hand);mask:var(--near),var(--hand)}
+.run i{height:var(--h);width:max(var(--h),calc(var(--n)*var(--h)*.6));border-radius:99px;background:linear-gradient(#fff,#e4e3dd 45%,#a5a49e);position:relative}
+.run i::after{content:"";position:absolute;inset:calc(var(--h)*-.36) calc(var(--h)*-.21)}
+.run i.at{background:#fff;box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px #fff}
+.run .tail{display:flex;gap:calc(var(--h)*.42)}.run .now{width:max(3px,calc(var(--h)*.3));height:calc(var(--h)*2.1);margin:calc(var(--h)*-.55) 0;background:linear-gradient(90deg,var(--bar1),var(--bar2));box-shadow:0 0 14px rgb(var(--lit)/.55)}
+.said{display:flex;flex-wrap:wrap;gap:4px 28px;justify-content:space-between;margin-top:clamp(26px,4svh,44px);color:var(--fg2);font-size:17px}.said span{text-wrap:balance}.said b{font-weight:600;color:var(--fg);font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:no-preference){.run i{animation:word .5s var(--out) backwards;animation-delay:calc(var(--k)*5ms)}@keyframes word{from{opacity:0;transform:scaleX(.2);transform-origin:0 50%}}}
+.day{padding-top:1px}.day h2{text-wrap:balance}.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:36px clamp(40px,6vw,100px);align-items:start}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;border-top:1px solid var(--line2)}
+th,td{padding:15px 0;border-bottom:1px solid var(--line);text-align:right;font-weight:400}th:first-child,td:first-child{text-align:left}thead th{color:var(--muted);font-size:16px}tbody th{font:700 19px Schibsted,sans-serif;letter-spacing:-.02em}td:last-child{font-weight:600}td:nth-child(2),th:nth-child(2){color:var(--muted)}
+details table{border-top:0;margin-bottom:20px}
+svg{display:block;width:100%;height:330px;overflow:visible}svg text{font:400 15px Hanken,sans-serif;fill:var(--muted);font-variant-numeric:tabular-nums}svg .grid{stroke:var(--line)}svg .line{fill:none;stroke:var(--ink);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}svg .gap{stroke-dasharray:1 8}svg .end{font:700 22px Schibsted,sans-serif;fill:var(--ink)}svg .hair{stroke:var(--line2)}svg .when{fill:var(--ink)}svg .pick{paint-order:stroke;stroke:var(--paper);stroke-width:7px;stroke-linejoin:round}svg circle.pick{stroke-width:4px}svg .hair.pick{stroke:var(--line2);stroke-width:1px}#chart{touch-action:pan-y}
+.fine{margin-top:22px;max-width:38em}.fine a{color:var(--link);text-underline-offset:4px}
+@media(max-width:900px){.pair{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.top h1{font-size:clamp(42px,14.6vw,100px)}.words{--h:7.5px}.run i::after{inset:-3px -2px}th,td{font-size:16px;padding:13px 0}tbody th{font-size:17px}svg{height:250px}.nav .bar>a.btn{display:flex}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <span class="mark" aria-hidden="true">
-      <svg width="30" height="21" viewBox="0 0 20 14"><g fill="currentColor"><rect x="1.8" y="1.2" width="3.2" height="11.6" rx="1.6"/><rect x="6.6" y="4.5" width="7.4" height="5" rx="2.5" opacity=".92"/><rect x="15.2" y="4.5" width="4" height="5" rx="2" opacity=".5"/></g></svg>
-    </span>
-    <div class="htext">
-      <h1>Adoção</h1>
-      <div class="sub">Mind Reader — downloads &amp; updates por versão</div>
-    </div>
-    <button class="theme" id="theme" type="button" aria-label="Alternar tema" title="Tema">◐</button>
-  </header>
-  <div class="meta" id="freshness">carregando…</div>
-
-  <section class="cards" id="cards" aria-label="Resumo">
-    <div class="card hi"><div class="n skeleton" id="total">—</div><div class="l">downloads totais</div></div>
-    <div class="card"><div class="n skeleton" id="installs">—</div><div class="l">instalações · .dmg</div></div>
-    <div class="card"><div class="n skeleton" id="updates">—</div><div class="l">updates · sparkle .zip</div></div>
-    <div class="card"><div class="n skeleton" id="versions">—</div><div class="l">versões publicadas</div></div>
-  </section>
-
-  <section class="panel">
-    <h2>Downloads ao longo do tempo</h2>
-    <div class="h2sub">Total acumulado, snapshot diário</div>
-    <div class="canvas-box" style="height:240px"><canvas id="lineChart"></canvas></div>
-    <div class="state" id="lineState" hidden></div>
-  </section>
-
-  <section class="panel">
-    <h2>Downloads por versão</h2>
-    <div class="h2sub">Instalação + updates de cada versão, da mais recente para a mais antiga</div>
-    <div class="canvas-box" id="barBox" style="height:300px"><canvas id="barChart"></canvas></div>
-    <div class="state" id="barState" hidden></div>
-  </section>
-
-  <details>
-    <summary>Todas as versões <span class="chev">›</span></summary>
-    <div class="tbl-scroll">
-      <table id="tbl">
-        <thead><tr>
-          <th>Versão</th><th class="num">Instalações</th><th class="num">Updates</th>
-          <th class="num">Total</th><th>Atualizado</th>
-        </tr></thead>
-        <tbody><tr><td colspan="5" class="state skeleton">carregando…</td></tr></tbody>
-      </table>
-    </div>
-  </details>
-
-  <footer>
-    Cada <b>update</b> via Sparkle conta um download do <code>.zip</code>; o <code>.dmg</code> é o instalador
-    (download humano do site). Contagem pública dos assets de release — <b>nenhuma telemetria roda no app</b>.
-    <br>
-    <a href="./">← site</a><span class="dot">·</span><a href="https://github.com/leonardoeloi/mind-reader/releases" target="_blank" rel="noopener">releases</a>
-  </footer>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="nav"><nav class="bar" aria-label="Main"><a class="brand" href="./"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Mind Reader</a><a class="btn" href="./#install">Download</a></nav></div>
+<main id="main">
+<header class="top w">
+  <h1 id="total">Downloads</h1>
+  <p class="sub">Every version of Mind Reader is a word here. The longer the word, the more often it was downloaded.</p>
+  <div class="words"><div class="run" id="run" role="img" aria-label="One capsule for each version, as long as its number of downloads. The same numbers are in the tables below."></div></div>
+  <p class="said"><span id="said">&nbsp;</span><span id="sums"></span></p>
+  <noscript><p class="sub">The numbers need JavaScript. You can also see them on GitHub, under each release.</p></noscript>
+</header>
+<div class="day">
+<section class="w pair live"><h2>The latest versions</h2><div>
+  <table id="latest"><thead><tr><th scope="col">Version</th><th scope="col">Released</th><th scope="col">Installs</th><th scope="col">Updates</th><th scope="col">Total</th></tr></thead><tbody></tbody></table>
+  <details id="older"><summary>Every earlier version</summary><table><thead><tr><th scope="col">Version</th><th scope="col">Released</th><th scope="col">Installs</th><th scope="col">Updates</th><th scope="col">Total</th></tr></thead><tbody></tbody></table></details>
+</div></section>
+<section class="w pair live"><h2>Updates, day by day</h2><div>
+  <svg id="chart" role="img" tabindex="0"></svg><p class="vh" role="status" id="day"></p>
+  <p class="fine">All updates so far, on each day we counted. From 28 September to 23 December 2026 the daily count missed older versions, so the dotted line only joins two exact totals. <a href="stats/downloads.json">All the numbers, as JSON</a></p>
+</div></section>
+<section class="w pair"><h2>What we count</h2>
+  <dl><div><dt>Install</dt><dd>A download of the disk image, the file our Download button gives you.</dd></div><div><dt>Update</dt><dd>A download of the zip, the file the app fetches to update itself.</dd></div><div><dt>Not people</dt><dd>One person counts again with every version. Our test Macs, our release checks and automated tools that fetch old files are in here too.</dd></div><div><dt>Counted by</dt><dd>GitHub, where the files are kept. We read its totals once a day<span id="last"></span>.</dd></div></dl>
+</section>
+<footer class="w"><span>Mind Reader. Signed and notarized by Apple.</span><a href="https://github.com/leonardoeloi/mind-reader/releases">All releases</a></footer>
 </div>
-
+</main>
 <script>
-"use strict";
-const REPO = "leonardoeloi/mind-reader";
-const cv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const fmt = n => n.toLocaleString("pt-BR");
+{
+  const $ = id => document.getElementById(id), num = n => n.toLocaleString('en-US'), many = (n, w) => `${num(n)}\u00a0${w}${n === 1 ? '' : 's'}`;
+  const date = (s, o) => new Date(s + 'T12:00').toLocaleDateString('en-GB', o), full = s => date(s, { day: 'numeric', month: 'long', year: 'numeric' });
+  const el = (tag, text, kids = []) => { const e = document.createElement(tag); if (text != null) e.textContent = text; e.append(...kids); return e; };
+  fetch('stats/downloads.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(({ versions, days }) => {
+    const newest = versions[versions.length - 1], [today, installs, updates] = days[days.length - 1], run = $('run'), words = run.parentNode;
+    $('total').textContent = num(installs + updates) + ' downloads';
+    $('sums').textContent = `${many(installs, 'install')} and ${many(updates, 'update')}, since ${full(versions[0][1])}`;
+    $('last').textContent = ', last on ' + full(today); $('main').classList.add('ready');
 
-// hex (#rrggbb) → rgba(); só os --g/--fg são hex (no dark e no light).
-function rgba(hex, a){
-  const h = hex.replace("#","");
-  const x = h.length === 3 ? h.split("").map(c=>c+c).join("") : h;
-  const r = parseInt(x.slice(0,2),16), g = parseInt(x.slice(2,4),16), b = parseInt(x.slice(4,6),16);
-  return `rgba(${r},${g},${b},${a})`;
+    // the words, in the order they were written, and the caret after the last one
+    const caps = versions.map((v, k) => { const e = el('i'); e.style.cssText = `--n:${v[2] + v[3]};--k:${k}`; e.v = v; return e; }), now = el('i');
+    now.className = 'now'; now.style.setProperty('--k', caps.length); const tail = el('span', null, [caps[caps.length - 1], now]); tail.className = 'tail'; run.append(...caps.slice(0, -1), tail); // the caret never leaves the last word
+    let at; const say = e => {
+      const [v, day, a, b] = (e || caps[caps.length - 1]).v; if (at) at.classList.remove('at'); at = e; if (e) e.classList.add('at');
+      $('said').replaceChildren(el('b', v), v === newest[0] ? ', the current version' : `, ${full(day)}`, `: ${many(a, 'install')}, ${many(b, 'update')}`); };
+    const lamp = () => { const l = now.getBoundingClientRect(), aim = (e, x, y) => { const q = e.getBoundingClientRect(); e.style.setProperty(x, l.left - q.left + 'px'); e.style.setProperty(y, l.top + l.height / 2 - q.top + 'px'); }; aim(run, '--cx', '--cy'); for (const v of ['--cx', '--cy']) words.style.setProperty(v, run.style.getPropertyValue(v)); aim($('total'), '--lx', '--ly'); };
+    const hand = e => { const q = run.getBoundingClientRect(); run.style.setProperty('--mx', e.clientX - q.left + 'px'); run.style.setProperty('--my', e.clientY - q.top + 'px'); if (e.target.v && e.target !== at) say(e.target); };
+    run.addEventListener('pointermove', hand); run.addEventListener('pointerdown', hand);
+    run.addEventListener('pointerleave', e => { if (e.pointerType !== 'mouse') return; run.style.removeProperty('--mx'); run.style.removeProperty('--my'); say(); });
+    say();
+
+    const row = ([v, day, a, b]) => { const h = el('th', v); h.scope = 'row'; return el('tr', null, [h, el('td', date(day, { day: 'numeric', month: 'short', year: 'numeric' })), el('td', num(a)), el('td', num(b)), el('td', num(a + b))]); };
+    const down = [...versions].reverse(); document.querySelector('#latest tbody').append(...down.slice(0, 10).map(row)); document.querySelector('#older tbody').append(...down.slice(10).map(row));
+
+    // the line joins exact totals; where days are missing it is dotted
+    const svg = $('chart'), t = s => Date.parse(s) / 864e5, first = t(days[0][0]), span = t(today) - first || 1, step = [50, 100, 250, 500, 1000, 2500, 5000, 1e4, 5e4, 1e5].find(s => updates / s <= 4) || 1e6, top = Math.ceil(updates / step) * step;
+    svg.setAttribute('aria-label', `Updates grew from ${num(days[0][2])} on ${full(days[0][0])} to ${num(updates)} on ${full(today)}.`);
+    const draw = () => {
+      const W = svg.clientWidth, H = svg.clientHeight - 34, R = 74, x = d => (t(d) - first) / span * (W - R), y = n => H - n / top * (H - 14), s = (tag, a, text) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in a) e.setAttribute(k, a[k]); if (text != null) e.textContent = text; svg.append(e); };
+      svg.replaceChildren(); for (let n = 0; n <= top; n += step) { s('line', { class: 'grid', x1: 0, x2: W, y1: y(n), y2: y(n) }); s('text', { x: W, y: y(n) - 6, 'text-anchor': 'end' }, num(n)); }
+      let edge = -99; for (let d = new Date(days[0][0].slice(0, 7) + '-01T12:00'); d <= new Date(today + 'T12:00'); d.setMonth(d.getMonth() + 1)) { const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`, p = Math.max(0, x(iso)); if (p - edge < 46 || p > W - R - 10) continue; edge = p; s('text', { x: p, y: H + 26 }, date(iso, { month: 'short' })); }
+      let part = [], prev; const put = (c, p) => s('path', { class: 'line ' + c, d: 'M' + p.map(d => `${x(d[0]).toFixed(1)} ${y(d[2]).toFixed(1)}`).join('L') });
+      for (const d of days) { if (prev && t(d[0]) - t(prev[0]) > 7) { put('', part); put('gap', [prev, d]); part = []; } part.push(d); prev = d; } put('', part.length > 1 ? part : [prev, prev]);
+      const pick = d => { svg.querySelectorAll('.pick').forEach(e => e.remove()); const last = d[0] === today, X = x(d[0]), Y = y(d[2]), side = X < 150 ? ['start', 14] : ['end', -14];
+        if (!last) s('line', { class: 'hair pick', x1: X, x2: X, y1: 0, y2: H }); s('circle', { class: 'pick', cx: X, cy: Y, r: 6 });
+        s('text', { class: 'end pick', x: X + side[1], y: Y - (last ? 14 : 34), 'text-anchor': side[0] }, num(d[2])); if (!last) s('text', { class: 'when pick', x: X + side[1], y: Y - 14, 'text-anchor': side[0] }, date(d[0], { day: 'numeric', month: 'long' })); };
+      const near = e => { const at = e.clientX - svg.getBoundingClientRect().left; pick(days.reduce((a, d) => Math.abs(x(d[0]) - at) < Math.abs(x(a[0]) - at) ? d : a)); };
+      let day = days.length - 1; svg.onkeydown = e => { const step = { ArrowLeft: -1, ArrowRight: 1, Home: -1e9, End: 1e9 }[e.key]; if (!step) return; e.preventDefault(); day = Math.max(0, Math.min(days.length - 1, day + step)); pick(days[day]); $('day').textContent = `${full(days[day][0])}: ${many(days[day][2], 'update')}`; };
+      svg.onpointermove = svg.onpointerdown = near; svg.onpointerleave = e => e.pointerType === 'mouse' && pick(days[days.length - 1]); pick(days[days.length - 1]); };
+    const seen = new ResizeObserver(() => { lamp(); draw(); }); seen.observe(svg); seen.observe(run);
+  }).catch(() => { $('said').textContent = 'The numbers didn’t load. Reload the page, or see each release on GitHub.'; });
 }
-const verOf = name => name.replace("MindReader-","").replace(/\.(zip|dmg)$/,"");
-function cmpVer(a,b){ // semver-ish: "0.1.40" vs "0.1.9"
-  const pa=a.split(".").map(Number), pb=b.split(".").map(Number);
-  for(let i=0;i<Math.max(pa.length,pb.length);i++){ if((pa[i]||0)!==(pb[i]||0)) return (pa[i]||0)-(pb[i]||0); }
-  return 0;
-}
-
-let DATA = null;        // { versions:[{ver,dmg,zip,total,updated}], latest }
-let HIST = null;        // [{date, total}]
-let lineChart, barChart;
-
-async function loadLive(){
-  const r = await fetch(`https://api.github.com/repos/${REPO}/releases`);
-  if(!r.ok) throw new Error("GitHub API "+r.status);
-  const releases = await r.json();
-  const assets = releases.flatMap(rel => rel.assets || []);
-  const byVer = new Map();
-  for(const a of assets){
-    if(!/\.(zip|dmg)$/.test(a.name)) continue;
-    const v = verOf(a.name);
-    const e = byVer.get(v) || { ver:v, dmg:0, zip:0, updated:0 };
-    if(a.name.endsWith(".dmg")) e.dmg += a.download_count; else e.zip += a.download_count;
-    e.updated = Math.max(e.updated, +new Date(a.updated_at));
-    byVer.set(v, e);
-  }
-  const versions = [...byVer.values()].map(e => ({...e, total:e.dmg+e.zip}))
-                                       .sort((a,b)=>cmpVer(b.ver,a.ver)); // newest first
-  DATA = { versions, latest: versions[0] };
-  renderCards();
-  renderTable();
-  renderBar();
-}
-
-async function loadHistory(){
-  const r = await fetch("stats/history.json", {cache:"no-store"});
-  if(!r.ok) throw new Error("history "+r.status);
-  const hist = await r.json();
-  HIST = hist.map(h => ({ date:h.date, total:(h.assets||[]).reduce((s,a)=>s+(a.downloads||0),0) }));
-  renderLine();
-}
-
-function renderCards(){
-  const v = DATA.versions;
-  const total = v.reduce((s,e)=>s+e.total,0);
-  const installs = v.reduce((s,e)=>s+e.dmg,0);
-  const updates = v.reduce((s,e)=>s+e.zip,0);
-  set("total", fmt(total)); set("installs", fmt(installs));
-  set("updates", fmt(updates)); set("versions", fmt(v.length));
-  const f = document.getElementById("freshness");
-  f.innerHTML = DATA.latest ? `mais recente <b>v${DATA.latest.ver}</b> · ${fmt(DATA.latest.total)} downloads · ao vivo` : "";
-}
-function set(id, txt){ const el=document.getElementById(id); el.textContent=txt; el.classList.remove("skeleton"); }
-
-function renderTable(){
-  const tb = document.querySelector("#tbl tbody");
-  tb.innerHTML = DATA.versions.map((e,i)=>
-    `<tr class="${i===0?'latest':''}"><td class="v">${e.ver}</td>`+
-    `<td class="num">${fmt(e.dmg)}</td><td class="num">${fmt(e.zip)}</td>`+
-    `<td class="num">${fmt(e.total)}</td>`+
-    `<td class="muted">${new Date(e.updated).toLocaleDateString("pt-BR",{day:"2-digit",month:"short"})}</td></tr>`
-  ).join("");
-}
-
-function renderBar(){
-  if(!DATA) return;
-  const box = document.getElementById("barBox");
-  const v = DATA.versions;
-  box.style.height = Math.max(220, v.length*24 + 40) + "px";
-  const n = v.length;
-  const colors = v.map((_,i)=> rgba(cv("--fg"), n<2 ? .9 : (0.95 - 0.62*(i/(n-1)))));  // newest bright → oldest faint
-  if(barChart) barChart.destroy();
-  barChart = new Chart(document.getElementById("barChart"), {
-    type:"bar",
-    data:{ labels:v.map(e=>e.ver), datasets:[{ data:v.map(e=>e.total),
-      backgroundColor:colors, borderRadius:5, barThickness:13 }] },
-    options:{ indexAxis:"y", maintainAspectRatio:false,
-      plugins:{ legend:{display:false}, tooltip:tooltip(c=>`${c.raw} downloads`) },
-      scales:{
-        x:{ beginAtZero:true, ticks:{ precision:0, color:cv("--muted"), font:mono() }, grid:{ color:cv("--line"), drawBorder:false } },
-        y:{ ticks:{ color:cv("--fg-2"), font:mono() }, grid:{ display:false, drawBorder:false } },
-      } }
-  });
-}
-
-function renderLine(){
-  if(!HIST) return;
-  if(lineChart) lineChart.destroy();
-  lineChart = new Chart(document.getElementById("lineChart"), {
-    type:"line",
-    data:{ labels:HIST.map(h=>h.date), datasets:[{ data:HIST.map(h=>h.total),
-      borderColor:cv("--fg"), borderWidth:2, backgroundColor:rgba(cv("--fg"), .08),
-      fill:true, tension:.3, pointRadius:0, pointHoverRadius:4, pointHoverBackgroundColor:cv("--fg") }] },
-    options:{ maintainAspectRatio:false,
-      plugins:{ legend:{display:false}, tooltip:tooltip(c=>`${c.raw} downloads`) },
-      scales:{
-        x:{ ticks:{ color:cv("--muted"), font:mono(), maxRotation:0, autoSkipPadding:16 }, grid:{ display:false, drawBorder:false } },
-        y:{ beginAtZero:true, ticks:{ precision:0, color:cv("--muted"), font:mono() }, grid:{ color:cv("--line"), drawBorder:false } },
-      } }
-  });
-}
-
-const mono = () => ({ family:"IBM Plex Mono, monospace", size:11 });
-function tooltip(label){
-  return { backgroundColor:cv("--bg"), borderColor:cv("--line-2"), borderWidth:1,
-    titleColor:cv("--fg"), bodyColor:cv("--fg-2"), padding:10, displayColors:false,
-    titleFont:{family:"Schibsted Grotesk",weight:"600"}, bodyFont:mono(),
-    callbacks:{ label } };
-}
-
-function fail(stateId, panelHidesCanvas, msg){
-  const s = document.getElementById(stateId);
-  if(s){ s.hidden=false; s.className="state err"; s.textContent=msg; }
-}
-
-// Re-render charts on theme change (Chart.js bakes colors at build time).
-document.getElementById("theme").addEventListener("click", ()=>{
-  const root = document.documentElement;
-  const light = root.getAttribute("data-theme")==="light";
-  if(light) root.removeAttribute("data-theme"); else root.setAttribute("data-theme","light");
-  try{ localStorage.setItem("mr-theme", light?"dark":"light"); }catch(e){}
-  renderLine(); renderBar();
-});
-
-loadLive().catch(e=>{
-  console.error(e);
-  document.getElementById("freshness").textContent = "falha ao carregar a API do GitHub (limite de taxa?). Tente recarregar em alguns minutos.";
-  fail("barState", true, "Não consegui carregar os dados ao vivo.");
-  document.querySelector("#tbl tbody").innerHTML = '<tr><td colspan="5" class="state err">Falha ao carregar.</td></tr>';
-});
-loadHistory().catch(e=>{
-  console.error(e);
-  fail("lineState", true, "Histórico ainda não disponível.");
-});
 </script>
 </body>
 </html>

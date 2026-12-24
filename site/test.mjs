@@ -1,6 +1,6 @@
 // node site/test.mjs : the page works by keyboard, by touch, without motion, without WebGL and without JavaScript,
 // asks nothing of other servers, and survives the edits release.sh makes to index.html.
-import { createRequire } from 'module'; import assert from 'node:assert'; import { readFileSync } from 'node:fs'; import { createServer } from 'node:http';
+import { createRequire } from 'module'; import assert from 'node:assert'; import { readFileSync } from 'node:fs'; import { createServer } from 'node:http'; import { execFileSync } from 'node:child_process';
 const { chromium } = createRequire(process.env.PLAYWRIGHT_DIR || import.meta.url)('playwright');
 const root = new URL('../', import.meta.url), html = readFileSync(new URL('index.html', root), 'utf8'), V = html.match(/id="ver">([\d.]+)</)[1];
 
@@ -13,7 +13,7 @@ assert.ok(!/noindex/.test(html), 'search engines may list the page');
 for (const f of ['index.html', 'README.md', 'stats.html']) assert.ok(!/leonardo|eloi|gmail/i.test(readFileSync(new URL(f, root), 'utf8').replace(/leonardoeloi\/mind-reader/g, '')), 'personal details in ' + f);
 for (const id of ['nav-dl', 'hero-dl', 'install-dl', 'final-dl', 'releases-link', 'foot-releases']) assert.equal(html.split(`id="${id}"`).length, 2, id);
 
-const type = { html: 'text/html', css: 'text/css', js: 'text/javascript', xml: 'text/xml', woff2: 'font/woff2', png: 'image/png', jpg: 'image/jpeg' };
+const type = { html: 'text/html', css: 'text/css', js: 'text/javascript', json: 'application/json', xml: 'text/xml', woff2: 'font/woff2', png: 'image/png', jpg: 'image/jpeg' };
 const web = createServer((q, r) => { try { const f = new URL('.' + q.url.replace('/mind-reader', '').split('?')[0].replace(/\/$/, '/index.html'), root), d = readFileSync(f); r.writeHead(200, { 'content-type': type[f.pathname.split('.').pop()] }).end(d); } catch { r.writeHead(404).end(); } }).listen(0);
 const home = `http://localhost:${web.address().port}/mind-reader/`;
 const b = await chromium.launch({ channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu'] });
@@ -66,5 +66,18 @@ for (const [name, o, q] of [['reduced motion', { reducedMotion: 'reduce' }, ''],
 { // if the script never arrives, the page falls back to plain, readable text
   const p = await b.newPage(); await p.route('**/site.js*', r => r.abort()); await p.goto(home); await p.waitForTimeout(500);
   assert.equal(await p.locator('#top .g').evaluate(e => getComputedStyle(e).opacity + getComputedStyle(e.firstElementChild || e).opacity), '11'); assert.ok(!await p.evaluate(() => document.documentElement.classList.contains('js'))); console.log('script missing ok');
+}
+{ // download counts: the daily count is right, and the page shows every version, from this site's own numbers
+  execFileSync('python3', [new URL('stats/snapshot.py', root).pathname, '--test']);
+  const { versions, days } = JSON.parse(readFileSync(new URL('stats/downloads.json', root))), sum = i => versions.reduce((n, v) => n + v[i], 0), [, installs, updates] = days[days.length - 1];
+  assert.deepEqual([installs, updates], [sum(2), sum(3)]); assert.ok(days.every((d, i) => !i || (d[0] > days[i - 1][0] && d[2] >= days[i - 1][2])), 'days in order, and totals never fall');
+  for (const [w, o] of [[1440, {}], [360, {}], [900, { reducedMotion: 'reduce' }]]) {
+    const p = await open({ viewport: { width: w, height: 800 }, ...o }, 'stats.html'); await p.waitForSelector('main.ready');
+    assert.equal(await p.textContent('#total'), (installs + updates).toLocaleString('en-US') + ' downloads'); assert.equal(await p.locator('#run i').count(), versions.length + 1); assert.equal(await p.locator('tbody tr').count(), versions.length);
+    await p.locator('#run i').nth(3).hover(); assert.ok((await p.textContent('#said')).startsWith(versions[3][0] + ','), 'a capsule names its version');
+    await p.locator('#chart').hover({ position: { x: 1, y: 90 } }); const n = +await p.textContent('#chart .end'); assert.ok(days.slice(0, 4).some(d => d[2] === n), 'the line reads out a day'); await p.locator('#chart').focus(); await p.keyboard.press('Home'); assert.equal(await p.textContent('#chart .end'), String(days[0][2]), 'the arrow keys read the line too'); await fits(p, 'stats ' + w);
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), w); assert.deepEqual(p.err, []); assert.deepEqual(p.out, []); await p.context().close();
+  }
+  const p = await open({ javaScriptEnabled: false }, 'stats.html'); assert.ok(await p.locator('noscript p').isVisible()); assert.ok(!await p.locator('#chart').isVisible()); await p.context().close(); console.log('download counts ok');
 }
 await b.close(); web.close();
