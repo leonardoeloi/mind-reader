@@ -22,21 +22,22 @@ const walk = async p => { for (let y = 0, H = await p.evaluate(() => document.do
 const fits = (p, w) => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && ![...document.querySelectorAll('main *')].some(e => { const r = e.getBoundingClientRect(); return r.width && r.right > innerWidth + 1 && !e.closest('[aria-hidden],.stick,.lamp'); })).then(ok => assert.ok(ok, 'overflows at ' + w));
 
 for (const [w, h] of [[1280, 800], [768, 1024], [360, 740]]) {
-  const p = await open({ viewport: { width: w, height: h } }), ta = p.locator('#demo textarea'), v = () => ta.inputValue(), invites = () => p.locator('.try').evaluateAll(a => a.filter(e => !e.closest('.used')).length);
+  const p = await open({ viewport: { width: w, height: h } }), ta = p.locator('#demo textarea'), v = () => ta.inputValue(), invites = async () => { await p.waitForTimeout(450); return p.locator('.try').evaluateAll(a => a.filter(e => getComputedStyle(e).visibility === 'visible' && getComputedStyle(e).display !== 'none').map(e => e.textContent)); };
   // the first heading is typed, suggested, accepted, and then left alone
   await p.waitForFunction(() => document.querySelector('#top .g.sug b.part'), null, { timeout: 4000 }); await p.waitForFunction(() => document.querySelectorAll('#top .g b.on').length === 7 && !document.querySelector('#top .part, #tip.up'), null, { timeout: 5000 });
-  // three invitations, each gone once taken up; a key works even when nothing is suggested
-  assert.equal(await invites(), 4); await p.waitForFunction(() => +document.querySelector('#tally').textContent >= 5, null, { timeout: 1500 });
-  await ta.click(); assert.equal(await v(), ''); await p.keyboard.type('Let me know if '); await p.keyboard.press('Tab'); assert.equal((await v()).trimEnd(), 'Let me know if you');
+  // invitations, each gone once taken up: the field asks for a word, then for the key that keeps the suggestion; a key works even when nothing is suggested
+  let asks = await invites(); assert.equal(asks.length, 4); assert.equal(asks[0], 'Type here to try it'); await p.waitForFunction(() => +document.querySelector('#tally').textContent >= 5, null, { timeout: 1500 });
+  if (w === 1280) { await p.waitForFunction(() => document.querySelector('#demo textarea').value.length > 40, null, { timeout: 12000 }); await p.waitForFunction(() => !document.querySelector('#demo textarea').value, null, { timeout: 9000 }); await p.waitForTimeout(1500); assert.equal(await v(), '', 'the field rests empty between two examples'); }
+  await ta.click(); assert.equal(await v(), ''); assert.equal((await invites()).length, 3); await p.keyboard.type('Let me know if '); asks = await invites(); assert.equal(asks[0], 'Now press Tab'); assert.equal(asks.length, 4); await p.keyboard.press('Tab'); assert.equal((await v()).trimEnd(), 'Let me know if you'); assert.equal((await invites()).length, 3);
   await p.keyboard.press('Escape'); assert.equal(await p.locator('.m-g').textContent(), ''); await p.keyboard.press('Tab'); assert.notEqual(await p.evaluate(() => document.activeElement.tagName), 'TEXTAREA', 'Tab leaves the field');
   await ta.focus(); await p.keyboard.type(' h'); const said = (await v()).trim().split(/\s+/).length, had = (await p.waitForTimeout(600), +await p.locator('#tally').textContent()); await p.keyboard.press('`'); assert.match(await v(), /^Let me know if you have any questions/);
   await p.waitForTimeout(700); assert.equal(+await p.locator('#tally').textContent() - had, (await v()).trim().split(/\s+/).length - said + 1, 'the menu bar counts what was accepted'); await fits(p, w);
-  await p.locator('[data-key=esc]').click(); assert.equal(await p.locator('.m-g').textContent(), ''); await p.locator('[data-key=tab]').click(); assert.notEqual(await p.locator('.m-g').textContent(), '', 'a key always answers'); assert.equal(await invites(), 3, 'keys');
+  await p.locator('[data-key=esc]').click(); assert.equal(await p.locator('.m-g').textContent(), ''); await p.locator('[data-key=tab]').click(); assert.notEqual(await p.locator('.m-g').textContent(), '', 'a key always answers'); assert.equal((await invites()).length, 3, 'keys');
   const len = p.locator('#len'); await len.scrollIntoViewIfNeeded(); const q = await len.boundingBox(); await p.mouse.move(q.x + q.width * .45, q.y + 30); await p.mouse.down(); await p.mouse.move(q.x + q.width * .98, q.y + 30, { steps: 6 }); await p.mouse.up(); assert.equal(await len.inputValue(), '5', 'drag');
   await len.press('ArrowLeft'); assert.equal(await p.locator('#lname').textContent(), 'Very long');
   const word = p.locator('[name=copied]'); await word.scrollIntoViewIfNeeded(); await word.click(); assert.match(await p.locator('#out').textContent(), /door/);
   await p.locator('#seg label').nth(1).click(); await p.waitForTimeout(900); assert.match(await p.locator('#rw').textContent(), /^Report by tomorrow/);
-  assert.equal(await invites(), 1, 'every invitation taken up but the push'); await walk(p); await fits(p, w); const s = p.locator('summary').nth(1); await s.focus(); await p.keyboard.press('Enter'); assert.ok(await p.locator('details').nth(1).evaluate(d => d.open));
+  assert.equal((await invites()).length, 1, 'every invitation taken up but the push'); await walk(p); await fits(p, w); const s = p.locator('summary').nth(1); await s.focus(); await p.keyboard.press('Enter'); assert.ok(await p.locator('details').nth(1).evaluate(d => d.open));
   await p.waitForTimeout(2000);
   // every heading ends up written, and every focused thing is on screen and visible
   assert.equal(await p.locator('.g b:not(.on)').count(), 0, 'headings written');

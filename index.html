@@ -20,7 +20,7 @@
 <link rel="preload" href="site/fonts/hanken.woff2" as="font" type="font/woff2" crossorigin>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Mind Reader","applicationCategory":"UtilitiesApplication","operatingSystem":"macOS 14 or later, Apple silicon","url":"https://getmindreader.com/","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
 <script>document.documentElement.classList.add("js")</script>
-<link rel="stylesheet" href="site/style.css?2">
+<link rel="stylesheet" href="site/style.css?3">
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
@@ -36,11 +36,11 @@
   <p class="sub">Autocomplete for Mail, Slack, your browser and most other Mac apps.</p>
   <div class="mac lit" id="mac"><i class="glass" aria-hidden="true"></i><div class="menu" aria-hidden="true"><b>Mail</b><span>File</span><span>Edit</span><span>View</span><span>Message</span><span class="mini"><i></i><i></i><i></i><i></i></span><span class="tally" id="tally">0</span><span id="clock"><b>Fri</b> 14:20</span></div><i class="notch" aria-hidden="true"></i>
   <div class="composer lit demo" id="demo">
-    <div class="doc"><div class="field"><div data-mirror aria-hidden="true"></div><textarea rows="1" spellcheck="false" autocomplete="off" autocapitalize="sentences" aria-label="Try Mind Reader. While grey text shows, Tab keeps the next word, the backtick key keeps all of it and Escape hides it." placeholder="Type “Thanks for” or “Can we”"></textarea></div></div>
-    <div class="ks"><button type="button" data-key="tab"><kbd class="kc">Tab</kbd>Keep a word</button><button type="button" data-key="all"><kbd class="kc">`</kbd>Keep all of it</button><button type="button" data-key="esc"><kbd class="kc">esc</kbd>Hide it</button><span class="try" aria-hidden="true">Try the keys</span>
+    <div class="doc"><span class="try" aria-hidden="true">Type here to try it</span><div class="field"><div data-mirror aria-hidden="true"></div><textarea rows="1" spellcheck="false" autocomplete="off" autocapitalize="sentences" aria-label="Try Mind Reader. While grey text shows, Tab keeps the next word, the backtick key keeps all of it and Escape hides it." placeholder="Type “Thanks for” or “Can we”"></textarea></div></div>
+    <div class="ks"><button type="button" data-key="tab"><kbd class="kc">Tab</kbd>Keep a word</button><button type="button" data-key="all"><kbd class="kc">`</kbd>Keep all of it</button><button type="button" data-key="esc"><kbd class="kc">esc</kbd>Hide it</button>
       <a class="btn" id="hero-dl" href="https://github.com/leonardoeloi/mind-reader/releases/download/v0.1.203/MindReader-0.1.203.dmg"><span>Download</span><span class="gh">for Mac</span></a></div>
   </div>
-  <p class="under">Free, for Apple silicon and macOS 14 or later. Version <span id="ver-hero">0.1.203</span></p>
+  <p class="under"><span>Free, for Apple silicon and macOS 14 or later. Version <span id="ver-hero">0.1.203</span></span><span class="toy">This box knows a few common phrases. The app runs a language model on your Mac.</span></p>
   </div><div class="deck" aria-hidden="true"></div>
 </header>
 
@@ -135,6 +135,6 @@
     ["ver", "ver-hero"].forEach(function (id) { document.getElementById(id).textContent = v; });
   }).catch(function () {});
 </script>
-<script src="site/predict.js?2" defer></script><script src="site/demo.js?2" defer></script><script src="site/site.js?2" defer onerror="document.documentElement.classList.remove('js')"></script>
+<script src="site/predict.js?3" defer></script><script src="site/demo.js?3" defer></script><script src="site/site.js?3" defer onerror="document.documentElement.classList.remove('js')"></script>
 </body>
 </html>

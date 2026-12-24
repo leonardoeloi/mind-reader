@@ -8,7 +8,7 @@
 
   window.MRDemo = function (root, opt) {
     var ta = root.querySelector("textarea"), mirror = root.querySelector("[data-mirror]");
-    mirror.innerHTML = '<span class="m-t"></span><span class="m-h"></span><span class="m-c"></span><span class="m-g"></span>\u200b<span class="m-n"><kbd class="kc">Tab</kbd>takes it down the page</span>';
+    mirror.innerHTML = '<span class="m-t"></span><span class="m-h"></span><span class="m-c"></span><span class="m-g"></span>\u200b<span class="m-n"><kbd class="kc">Tab</kbd>takes it down the page</span><span class="try m-p">Now press Tab</span>';
     // A screen reader hears what the grey text shows: the mirror is hidden from it, and a script’s edits to a field are not read out.
     var aloud = document.createElement("span"), hear = 0; aloud.className = "vh"; aloud.setAttribute("role", "status"); root.appendChild(aloud);
     var t = mirror.children[0], h = mirror.children[1], g = mirror.children[3];
@@ -85,6 +85,8 @@
         else if (s[0] === "all" || s[0] === "esc") { await sleep(800); if (live()) press(s[0]); }
         else await sleep(a);
       }
+      // Between two examples the field lies empty, so it reads as a place to write and not as a film.
+      if (live()) { ta.value = ""; think(); await sleep(3400); }
       if (live() && opt.ondone) opt.ondone();
     }
     new IntersectionObserver(function (es) { seen = es[es.length - 1].isIntersecting; }, { threshold: 0.2 }).observe(root);

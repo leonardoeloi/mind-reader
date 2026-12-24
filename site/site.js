@@ -536,15 +536,15 @@ void main(){vec2 q=(gl_FragCoord.xy*2.-R)/R.y;float near=9.;for(int i=0;i<${N};i
   /* ---------- The field ---------- */
   const now = hourNow(), LINES = [[["type", innerWidth < 701 ? "Hi Priya, than" : `Good ${now < 5 || now > 17 ? "evening" : now < 12 ? "morning" : "afternoon"} Pri`], ["tab", 4], ["all"], ["wait", 700], ["all"], ["wait", 2600]], [["type", "Can we mo"], ["tab", 3], ["all"], ["wait", 2400]], [["type", "Bom dia a todos, se"], ["tab", 3], ["all"], ["wait", 2400]]];
   let turn = 0, had = 0, settle = 0; const demo = MRDemo($("#demo"), {
-    onaccept: t => { mine.taken += wordsIn(t).length; count(t); }, onnext: () => { take(); press(); }, ondone: () => demo.play(LINES[++turn % LINES.length]),
+    onaccept: t => { if (mine.on) $("#demo").classList.add("used"); mine.taken += wordsIn(t).length; count(t); }, onnext: () => { take(); press(); }, ondone: () => demo.play(LINES[++turn % LINES.length]),
     ontake: () => { mine.on = true; mine.bank = mine.typed = 0; mine.taken = wordsIn($("#demo textarea").value).length; recount(); },   // from here on it is the visitor's own count
     onchange: v => {
       const k = wordsIn(v).length; if (k > had) accept(k - had); had = k; if (!mine.on) return;
       if (!k) { mine.bank = mine.typed; mine.taken = 0; } mine.text = v; mine.typed = mine.bank + Math.max(0, k - mine.taken); clearTimeout(settle); settle = setTimeout(carry, 350);
     } });
-  $("#demo .doc").onclick = () => $("#demo textarea").focus({ preventScroll: true }); $("#demo").addEventListener("pointerdown", () => $("#demo").classList.add("used")); $("#demo textarea").addEventListener("focus", () => $("#demo").classList.add("used"));
+  $("#demo .doc").onclick = () => $("#demo textarea").focus({ preventScroll: true });
   const begin = () => H("#top").done ? setTimeout(() => demo.play(LINES[0]), still ? 0 : 700) : setTimeout(begin, 120); begin();
-  if (matchMedia("(pointer:coarse)").matches) $("#demo .try").textContent = "Tap a key";
+  if (matchMedia("(pointer:coarse)").matches) { $("#demo .doc .try").textContent = "Tap here to try it"; $("#demo .m-p").textContent = "Now tap Tab"; }
 
   // On a phone the download is no use, so the buttons hand the page over to the Mac.
   if (navigator.share && matchMedia("(pointer:coarse)").matches) ["hero-dl", "final-dl", "install-dl"].forEach(id => { const a = $("#" + id), s = $$("span", a); s[0].textContent = "Send this"; s[1].textContent = "to your Mac"; a.addEventListener("click", e => { e.preventDefault(); navigator.share({ title: document.title, url: location.href.split("#")[0] }).catch(() => {}); }); });

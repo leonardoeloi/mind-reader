@@ -110,7 +110,21 @@
     "Muchas gracias por tu ayuda, te escribo mañana.",
     "¿Podemos mover la reunión al viernes por la mañana?",
     "Merci beaucoup pour votre réponse, je reviens vers vous demain.",
-    "Vielen Dank für die schnelle Antwort, ich melde mich morgen."
+    "Vielen Dank für die schnelle Antwort, ich melde mich morgen.",
+    "Testing, one, two, three. Is this thing on?",
+    "How do I get to your place from the station?",
+    "Dear all, please find attached the agenda for tomorrow.",
+    "Today I am working from home, so call me any time.",
+    "Where should we meet, and what time works for you?",
+    "Why don't we meet halfway and get some lunch?",
+    "This looks great, thank you for the quick turnaround.",
+    "The quick brown fox jumps over the lazy dog.",
+    "Once upon a time there was a Mac that finished every sentence.",
+    "Olá, tudo bem? Queria confirmar a nossa reunião de amanhã.",
+    "Oi, tudo bem? Chego em dez minutos.",
+    "Eu queria saber se você tem um tempinho esta semana.",
+    "Meu voo chega às seis, então estarei em casa às oito.",
+    "Hola, ¿cómo estás? Espero que todo vaya bien."
   ];
 
   var LOWER = PHRASES.map(function (p) { return p.toLowerCase(); });
