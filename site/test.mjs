@@ -1,6 +1,6 @@
 // node site/test.mjs : the page works by keyboard, by touch, without motion, without WebGL and without JavaScript,
 // asks nothing of other servers, and survives the edits release.sh makes to index.html.
-import { createRequire } from 'module'; import assert from 'node:assert'; import { readFileSync } from 'node:fs'; import { createServer } from 'node:http'; import { execFileSync } from 'node:child_process';
+import { createRequire } from 'module'; import assert from 'node:assert'; import { readFileSync, readdirSync } from 'node:fs'; import { createServer } from 'node:http'; import { execFileSync } from 'node:child_process';
 const { chromium } = createRequire(process.env.PLAYWRIGHT_DIR || import.meta.url)('playwright');
 const root = new URL('../', import.meta.url), html = readFileSync(new URL('index.html', root), 'utf8'), V = html.match(/id="ver">([\d.]+)</)[1];
 
@@ -10,10 +10,26 @@ const next = html.replace(/(<span id="ver(-hero)?">)[^<]*/g, '$19.9.9').replace(
 assert.ok(!next.includes(V), 'a release leaves no trace of the old version'); assert.equal(next.match(/MindReader-9\.9\.9\.dmg/g).length, 5);
 assert.ok(!/noindex/.test(html), 'search engines may list the page');
 // no personal details in public text; the repository address is the only place the account name may appear
-for (const f of ['index.html', 'README.md', 'stats.html']) assert.ok(!/leonardo|eloi|gmail/i.test(readFileSync(new URL(f, root), 'utf8').replace(/leonardoeloi\/mind-reader/g, '')), 'personal details in ' + f);
+const read = f => readFileSync(new URL(f, root), 'utf8'), key = readdirSync(root).find(f => /^[0-9a-f]{32}\.txt$/.test(f));
+for (const f of ['index.html', 'README.md', 'stats.html', '404.html', 'autocomplete-for-mac.html', 'cotypist-alternatives.html', 'llms.txt', 'robots.txt', 'sitemap.xml']) assert.ok(!/leonardo|eloi|gmail\.com/i.test(readFileSync(new URL(f, root), 'utf8').replace(/leonardoeloi\/mind-reader/g, '')), 'personal details in ' + f);
 for (const id of ['nav-dl', 'hero-dl', 'install-dl', 'final-dl', 'releases-link', 'foot-releases']) assert.equal(html.split(`id="${id}"`).length, 2, id);
 
-const type = { html: 'text/html', css: 'text/css', js: 'text/javascript', json: 'application/json', xml: 'text/xml', woff2: 'font/woff2', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' };
+{ // what search engines and assistants read: each listed page says who it is, once, and its date is the one a reader sees
+  const base = 'https://getmindreader.com/', map = [...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>(?:<lastmod>([^<]+))?/g)].map(m => [m[1].slice(base.length) || 'index.html', m[1], m[2]]), titles = new Set();
+  assert.equal(map.length, 3); assert.match(read('robots.txt'), /^User-agent: \*\nAllow: \/\n\nSitemap: https:\/\/getmindreader\.com\/sitemap\.xml$/m); assert.ok(!/disallow/i.test(read('robots.txt'))); assert.equal(read(key), key.slice(0, 32), 'the IndexNow key is its own name');
+  const ids = f => new Set([...read(f).matchAll(/ id="([^"]+)"/g)].map(m => m[1])), linked = (f, to) => { const [path, id] = to.split('#'), t = path.replace(/^\.?\//, '') || (path ? 'index.html' : f); assert.ok(read(t), t); if (id) assert.ok(ids(t).has(id), `${f} links to ${to}`); };
+  for (const [f, url, day] of map) {
+    const h = read(f), one = (re, what) => { const m = [...h.matchAll(re)]; assert.equal(m.length, 1, `${f}: ${what}`); return m[0][1]; };
+    const title = one(/<title>([^<]+)</g, 'title'), about = one(/<meta name="description" content="([^"]+)"/g, 'description'); assert.ok(title.length <= 60 && about.length > 110 && about.length <= 160, `${f}: ${title.length}, ${about.length}`); assert.ok(!titles.has(title)); titles.add(title);
+    assert.equal(one(/<link rel="canonical" href="([^"]+)"/g, 'canonical'), url); assert.equal([...h.matchAll(/<h1[ >]/g)].length, 1); assert.ok(!/noindex/.test(h)); one(/<link rel="describedby" href="(llms\.txt)"/g, 'llms.txt');
+    const graph = JSON.parse(one(/<script type="application\/ld\+json">(.*?)<\/script>/gs, 'structured data'))['@graph'], a = graph.find(x => x['@type'] === 'Article'); assert.ok(graph.some(x => x['@type'] === 'Organization')); assert.ok(!/"(aggregateRating|review|Person)"/.test(JSON.stringify(graph)), 'no made-up ratings, no person');
+    assert.equal(!!a, !!day); if (a) { assert.equal(day, one(/<time datetime="([^"]+)"/g, 'date')); assert.equal(day, a.dateModified); assert.equal(a.headline, title); assert.ok(!/\d+\.\d+\.\d+/.test(h.replace(/AGPL-3\.0/g, '')), 'release.sh does not touch this page, so it names no version'); }
+    for (const m of h.matchAll(/ href="(?!https?:|mailto:)([^"]+)"/g)) linked(f, m[1].split('?')[0]);
+  }
+  for (const f of ['stats.html', '404.html']) assert.match(read(f), /<meta name="robots" content="noindex/); for (const m of read('llms.txt').matchAll(/\]\(https:\/\/getmindreader\.com(\/[^)]*)\)/g)) linked('llms.txt', m[1]);
+}
+
+const type = { html: 'text/html', css: 'text/css', js: 'text/javascript', json: 'application/json', xml: 'text/xml', woff2: 'font/woff2', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', txt: 'text/plain' };
 const web = createServer((q, r) => { try { const f = new URL('.' + q.url.replace('/mind-reader', '').split('?')[0].replace(/\/$/, '/index.html'), root), d = readFileSync(f); r.writeHead(200, { 'content-type': type[f.pathname.split('.').pop()] }).end(d); } catch { r.writeHead(404).end(); } }).listen(0);
 const home = `http://localhost:${web.address().port}/mind-reader/`;
 const b = await chromium.launch({ channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu'] });
@@ -87,5 +103,13 @@ for (const [name, o, q] of [['reduced motion', { reducedMotion: 'reduce' }, ''],
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), w); assert.deepEqual(p.err, []); assert.deepEqual(p.out, []); await p.context().close();
   }
   const p = await open({ javaScriptEnabled: false }, 'stats.html'); assert.ok(await p.locator('noscript p').isVisible()); assert.ok(!await p.locator('#chart').isVisible()); await p.context().close(); console.log('download counts ok');
+}
+for (const q of ['autocomplete-for-mac.html', 'cotypist-alternatives.html']) { // the reading pages
+  for (const [w, o] of [[1280, {}], [768, {}], [360, { reducedMotion: 'reduce' }]]) {
+    const p = await open({ viewport: { width: w, height: 800 }, ...o }, q); await p.waitForFunction(() => /MindReader-[\d.]+\.dmg$/.test(document.querySelector('.dl').href)); assert.equal(await p.locator('.dl[href$=".dmg"]').count(), 2, 'both buttons open the newest version');
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), w); assert.equal(await p.evaluate(() => [...document.querySelectorAll('main *')].filter(e => !e.closest('.scroll') && e.getBoundingClientRect().right > innerWidth + 1).length), 0, 'only the table scrolls sideways');
+    assert.deepEqual(p.err, []); assert.deepEqual(p.out, [], 'no outside requests'); await p.context().close();
+  }
+  const p = await open({ javaScriptEnabled: false }, q); assert.match(await p.locator('.dl').first().getAttribute('href'), /releases\/latest$/); assert.ok(await p.locator('table').isVisible()); await p.context().close(); console.log(q, 'ok');
 }
 await b.close(); web.close();

@@ -15,7 +15,7 @@
 
 ---
 
-**Mind Reader** is autocomplete for most of the apps on your Mac: Mail, Notes, Slack, your browser. The next few words appear in grey, right where you're typing. Press <kbd>Tab</kbd> to keep them, or keep typing and they make way. The words come from a language model that runs on your Mac.
+**Mind Reader** is AI autocomplete for Mac. It works in most of your apps: Mail, Notes, Slack, your browser. The next few words appear in grey, right where you're typing. Press <kbd>Tab</kbd> to keep them, or keep typing and they make way. The words come from a language model that runs on your Mac.
 
 ## The keys
 

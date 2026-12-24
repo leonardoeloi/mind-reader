@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mind Reader: autocomplete for your whole Mac</title>
-<meta name="description" content="Mind Reader shows your next few words in grey, right where you’re typing, in Mail, Slack, your browser and most other Mac apps. Press Tab to keep them. It runs on your Mac.">
+<title>Mind Reader: private AI autocomplete for Mac</title>
+<meta name="description" content="An AI autocomplete app for Mac. Your next few words appear in grey in Mail, Slack, your browser and most other apps. Tab keeps them. It runs on your Mac.">
 <link rel="canonical" href="https://getmindreader.com/">
+<link rel="describedby" href="llms.txt" type="text/plain">
 <meta name="theme-color" content="#0a0a0b">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://getmindreader.com/">
@@ -18,9 +19,9 @@
 <link rel="icon" type="image/png" href="mindreader-icon.png"><link rel="apple-touch-icon" href="mindreader-icon.png">
 <link rel="preload" href="site/fonts/schibsted.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="site/fonts/hanken.woff2" as="font" type="font/woff2" crossorigin>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Mind Reader","applicationCategory":"UtilitiesApplication","operatingSystem":"macOS 14 or later, Apple silicon","url":"https://getmindreader.com/","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://getmindreader.com/#org","name":"Mind Reader","url":"https://getmindreader.com/","logo":"https://getmindreader.com/mindreader-icon.png","email":"hello@getmindreader.com","sameAs":["https://github.com/leonardoeloi/mind-reader"]},{"@type":"WebSite","@id":"https://getmindreader.com/#site","name":"Mind Reader","url":"https://getmindreader.com/","inLanguage":"en","publisher":{"@id":"https://getmindreader.com/#org"}},{"@type":"SoftwareApplication","@id":"https://getmindreader.com/#app","name":"Mind Reader","alternateName":"Mind Reader for Mac","description":"AI autocomplete for Mac. It suggests your next few words in grey where you are typing, in most Mac apps, with a language model that runs on the Mac.","applicationCategory":"UtilitiesApplication","operatingSystem":"macOS 14 or later, Apple silicon","url":"https://getmindreader.com/","image":"https://getmindreader.com/site/og.jpg","downloadUrl":"https://github.com/leonardoeloi/mind-reader/releases/latest","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"publisher":{"@id":"https://getmindreader.com/#org"},"featureList":["Suggests the next words in most Mac apps","Runs on the Mac and works offline once the model is downloaded","Uses the text on screen, a glossary, copied text and frequent phrases, each with its own switch","Eleven languages"]}]}</script>
 <script>document.documentElement.classList.add("js")</script>
-<link rel="stylesheet" href="site/style.css?4">
+<link rel="stylesheet" href="site/style.css?5">
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
@@ -111,15 +112,20 @@
   <dl><div><dt>Mac</dt><dd>Apple silicon, M1 or newer, with 8 GB of memory</dd></div><div><dt>System</dt><dd>macOS 14 Sonoma or later</dd></div><div><dt>Download</dt><dd>72 MB for the app, then 1.1 or 3.5 GB for the model</dd></div><div><dt>Doesn’t work in</dt><dd>Google Docs, which hides its text from macOS</dd></div><div><dt>Version</dt><dd><span id="ver">0.1.203</span> <a id="releases-link" href="https://github.com/leonardoeloi/mind-reader/releases">All releases</a></dd></div></dl>
 </section>
 <section class="w" id="questions"><h2 class="g">Good questions</h2><div class="faq">
+  <details name="faq"><summary>What is Mind Reader?</summary><p>Mind Reader is an AI autocomplete app for Mac. It shows your next few words in grey, right where you’re typing, in most Mac apps. Tab keeps them. The words come from a language model that runs on your Mac.</p></details>
   <details name="faq"><summary>Which apps does it work in?</summary><p>Standard text fields in most Mac apps, including <span class="app" data-app="Mail">Mail</span>, <span class="app" data-app="Notes">Notes</span>, <span class="app" data-app="Slack">Slack</span> and pages in <span class="app" data-app="Safari"><span class="app" data-app="Chrome">your browser</span></span>. Google Docs is the big exception, because it draws its text in a way macOS can’t read. You can pause Mind Reader in any app from the menu bar.</p></details>
   <details name="faq"><summary>Does anything I write leave my Mac?</summary><p>No. What you type, copy or have on screen is processed on your Mac. Mind Reader goes online to check for updates and licences, download models, send feedback you submit and, if you turn it on, send a usage report. That report carries a random install ID, app names, timings, counts and settings, never your text.</p></details>
   <details name="faq"><summary>What about passwords?</summary><p>It doesn’t suggest in password fields, and it ignores copied items that your password manager marks as private. If you allow screen reading, it takes in the text of the window you’re writing in, so pause it in apps where you’d rather it didn’t.</p></details>
   <details name="faq"><summary>Will it change my text or my undo history?</summary><p>Not until you accept a suggestion. The grey words are drawn on top of the app, never inside your document. Ignore them and they go away.</p></details>
+  <details name="faq"><summary>Does it work offline?</summary><p>Yes. Once a language model is on your Mac, suggestions don’t need the internet.</p></details>
+  <details name="faq"><summary>How is it different from the predictions built into macOS?</summary><p>macOS finishes the word or phrase you’re typing, in English, French and Spanish. Mind Reader can go on for most of a sentence, in eleven languages, and can use what’s on your screen if you allow it. There is a <a href="autocomplete-for-mac.html">guide to autocomplete on a Mac</a> with the steps for both.</p></details>
+  <details name="faq"><summary>How does it compare with Cotypist?</summary><p>They do a similar job. Mind Reader has no daily limit and nothing locked, while Cotypist works in Google Docs, after a setting there, and in Arabic and Hebrew. We compare five of these apps on the page about <a href="cotypist-alternatives.html">Cotypist alternatives</a>.</p></details>
   <details name="faq"><summary>What does it cost?</summary><p>Nothing is locked, and you don’t need an account. If you’d like to support the work, there is a subscription for €1.60 a month or €11.30 a year, plus local tax.</p></details>
-  <details name="faq"><summary>Why isn’t it in the App Store?</summary><p>Apps there run in a sandbox that doesn’t allow the Accessibility features Mind Reader depends on. It is signed and notarized by Apple instead, and tells you in the menu bar when there is an update.</p></details>
+  <details name="faq"><summary>Is there a Windows version?</summary><p>No. Mind Reader needs a Mac with Apple silicon and macOS 14 Sonoma or later. There is no version for Windows, iPhone or iPad.</p></details>
+  <details name="faq"><summary>Why isn’t it in the App Store?</summary><p>Apps there run in a sandbox that doesn’t allow the Accessibility features Mind Reader depends on. It is notarized by Apple instead, and tells you in the menu bar when there is an update.</p></details>
   <details name="faq"><summary>How do I remove it?</summary><p>Uninstall, under General in its settings, moves the app to the Trash. Models and learned phrases stay in the folder whose name ends in “.mindreader”, in Application Support. Delete it to remove those too.</p></details>
 </div></section>
-<footer class="w"><span>Mind Reader. Signed and notarized by Apple. <span id="hour"></span></span><a id="foot-releases" href="https://github.com/leonardoeloi/mind-reader/releases">All releases</a></footer>
+<footer class="w"><span>Mind Reader. Notarized by Apple. <span id="hour"></span></span><nav aria-label="More"><a href="autocomplete-for-mac.html">Autocomplete for Mac</a><a href="cotypist-alternatives.html">Cotypist alternatives</a><a id="foot-releases" href="https://github.com/leonardoeloi/mind-reader/releases">All releases</a><a href="mailto:hello@getmindreader.com">hello@getmindreader.com</a></nav></footer>
 </div>
 </main>
 

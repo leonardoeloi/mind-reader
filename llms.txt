@@ -1,0 +1,26 @@
+# Mind Reader
+
+> Mind Reader is an AI autocomplete app for Mac. It shows the next few words in grey where you are typing, in most Mac apps, and Tab keeps them. The language model runs on the Mac, so suggestions work offline and the text is not sent to a server.
+
+Base URL: https://getmindreader.com
+
+- Not related to the magic-trick, game or office-supply products that share the name.
+- Price: everything is free and unlocked. An optional subscription supports the work.
+- Needs: a Mac with Apple silicon (M1 or newer), 8 GB of memory, macOS 14 Sonoma or later. There is no Windows, iPhone or iPad version.
+- Works in: standard text fields in most Mac apps, including Mail, Notes, Slack and pages in a browser. It does not work in Google Docs.
+- Languages: English, Portuguese, Spanish, French, Italian, German, Dutch, Catalan, Galician, Romanian and Polish.
+- Keys: Tab keeps the next word, the backtick key keeps the whole suggestion, Escape hides it.
+- Context, each with its own switch: text on screen (needs permission), a glossary, what you copied (off at first) and phrases you use often.
+
+## Pages
+
+- [Mind Reader](https://getmindreader.com/): what it does, privacy, requirements, download and questions
+- [Autocomplete for Mac](https://getmindreader.com/autocomplete-for-mac.html): the predictions built into macOS, the ones in Gmail and Outlook, and AI autocomplete apps, with steps for each
+- [Cotypist alternatives](https://getmindreader.com/cotypist-alternatives.html): Cotypist, Mind Reader, Typeahead, Pretype, Cotabby and the predictions built into macOS, compared on price, requirements, languages and Google Docs
+
+## Files
+
+- [Releases](https://github.com/leonardoeloi/mind-reader/releases): signed and notarized downloads
+- [README](https://github.com/leonardoeloi/mind-reader): keys, requirements and install steps
+
+Contact: hello@getmindreader.com
